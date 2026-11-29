@@ -168,3 +168,15 @@ def test_loaders(tmp_path):
     e = load_csv(str(csvp), {"timestamp": "ts", "source": "src", "destination": "dst", "destination_port": "dport",
                              "bytes": "bytes"})[0]
     assert e.event_type == "smb_file"
+
+
+def test_lanl_hourly_stream(tmp_path):
+    from src.ingestion.loaders import stream_lanl_auth_windows
+    auth = tmp_path / "auth.txt"
+    auth.write_text("10,U@D,U@D,C1,C2,NTLM,Network,LogOn,Success\n"
+                    "3700,U@D,U@D,C2,C3,NTLM,Network,LogOn,Success\n"
+                    "7300,U@D,U@D,C3,C4,NTLM,Network,LogOn,Success\n"
+                    "7400,U@D,U@D,C4,C4,NTLM,Network,LogOn,Success\n")
+    out = list(stream_lanl_auth_windows(str(auth), 3600, keep=lambda w: w != 1, redteam={(7300, "C3", "C4")}))
+    assert [w for w, _ in out] == [0, 2]
+    assert out[1][1][0].label == "attack:lateral_movement" and len(out[1][1]) == 1

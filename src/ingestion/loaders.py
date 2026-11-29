@@ -13,7 +13,7 @@ from __future__ import annotations
 import csv
 import gzip
 from datetime import datetime, timezone
-from typing import Dict, Iterable, Iterator, List, Optional, Set, Tuple
+from typing import Callable, Dict, Iterable, Iterator, List, Optional, Set, Tuple
 
 from src.core.models import EventRecord
 
@@ -111,25 +111,58 @@ def load_lanl_auth(path: str, start: Optional[int] = None, end: Optional[int] = 
     Computer-to-computer events only (self-authentications are dropped)."""
     out = []
     for p in _lanl_rows(path, start, end, max_rows):
-        if len(p) < 9:
-            continue
-        t, _su, _du, sc, dc, atype, ltype, orient, ok = p[:9]
-        if sc == dc or sc == "?" or dc == "?" or ok != "Success":
-            continue
-        if atype == "Kerberos" and orient == "TGS":
-            etype = "kerberos_tgs"
-        elif atype == "Kerberos" and orient == "TGT":
-            etype = "kerberos_tgt"
-        elif ltype in ("Network", "RemoteInteractive", "NewCredentials") and orient == "LogOn":
-            etype = "auth_remote"
-        else:
-            continue
-        label = None
-        if redteam is not None and (int(t), sc, dc) in redteam:
-            label = "attack:lateral_movement"
-        out.append(EventRecord(timestamp=_ts(int(t)), source=sc, destination=dc, event_type=etype,
-                               protocol=atype, label=label))
+        e = _parse_auth_row(p, redteam)
+        if e is not None:
+            out.append(e)
     return out
+
+
+def _parse_auth_row(p: List[str], redteam: Optional[Set[Tuple[int, str, str]]] = None) -> Optional[EventRecord]:
+    if len(p) < 9:
+        return None
+    t, _su, _du, sc, dc, atype, ltype, orient, ok = p[:9]
+    if sc == dc or sc == "?" or dc == "?" or ok != "Success":
+        return None
+    if atype == "Kerberos" and orient == "TGS":
+        etype = "kerberos_tgs"
+    elif atype == "Kerberos" and orient == "TGT":
+        etype = "kerberos_tgt"
+    elif ltype in ("Network", "RemoteInteractive", "NewCredentials") and orient == "LogOn":
+        etype = "auth_remote"
+    else:
+        return None
+    label = None
+    if redteam is not None and (int(t), sc, dc) in redteam:
+        label = "attack:lateral_movement"
+    return EventRecord(timestamp=_ts(int(t)), source=sc, destination=dc, event_type=etype, protocol=atype, label=label)
+
+
+def stream_lanl_auth_windows(path: str, window: int = 3600, keep: Optional[Callable[[int], bool]] = None,
+                             redteam: Optional[Set[Tuple[int, str, str]]] = None, end: Optional[int] = None
+                             ) -> Iterator[Tuple[int, List[EventRecord]]]:
+    """Single pass over a (gzipped) LANL auth file yielding (window_index, events) per time window.
+
+    ``keep(window_index)`` selects which windows to materialise; rows of other windows are skipped
+    after reading only their timestamp, so a full 58-day pass stays I/O-bound."""
+    cur, buf = None, []
+    with _open(path) as fh:
+        for line in fh:
+            comma = line.find(",")
+            t = int(line[:comma])
+            if end is not None and t >= end:
+                break
+            w = t // window
+            if w != cur:
+                if cur is not None and buf:
+                    yield cur, buf
+                cur, buf = w, []
+            if keep is not None and not keep(w):
+                continue
+            e = _parse_auth_row(line.rstrip("\n").split(","), redteam)
+            if e is not None:
+                buf.append(e)
+    if cur is not None and buf:
+        yield cur, buf
 
 
 def load_lanl_flows(path: str, start: Optional[int] = None, end: Optional[int] = None,
