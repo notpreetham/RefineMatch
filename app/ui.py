@@ -216,8 +216,11 @@ def row(label: str, value_html: str) -> str:
     return f'<div class="rm-row"><span class="rm-muted">{esc(label)}</span><span class="rm-mono">{value_html}</span></div>'
 
 
-def graph_dot(nodes, edges, benign_edges=()) -> str:
-    """Graphviz DOT in the design-system palette. nodes: (id, role, pattern_node); edges: (src, dst, label)."""
+def graph_dot(nodes, edges, benign_edges=(), missing_edges=()) -> str:
+    """Graphviz DOT in the design-system palette. nodes: (id, role, pattern_node); edges: (src, dst, label).
+
+    ``missing_edges`` are pattern steps with no matching observed event (drawn dotted, in the error
+    colour); their endpoints may be pattern-node placeholders that matched no host."""
     L = ['digraph G {', 'bgcolor="transparent"; rankdir=LR; pad=0.3; nodesep=0.5; ranksep=0.9;',
          f'node [shape=box, style="rounded,filled", fillcolor="#ffffff", color="{C["border2"]}", penwidth=1.2, '
          f'fontname="DM Sans", fontsize=11, fontcolor="{C["text"]}", margin="0.18,0.1"];',
@@ -231,5 +234,14 @@ def graph_dot(nodes, edges, benign_edges=()) -> str:
         L.append(f'"{s}" -> "{d}" [label="  {esc(lab)}  "];')
     for s, d, lab in benign_edges:
         L.append(f'"{s}" -> "{d}" [label="  {esc(lab)}  ", style=dashed, color="{C["teal"]}", fontcolor="{C["teal"]}"];')
+    known = {n for n, _, _ in nodes}
+    for s, d, lab in missing_edges:
+        for x in (s, d):
+            if x not in known:
+                known.add(x)
+                L.append(f'"{x}" [label=<<i>{esc(x)}</i><br/><font point-size="9" color="{C["muted"]}">unmatched</font>>, '
+                         f'style="rounded,dashed", color="{C["error"]}", fontcolor="{C["error"]}"];')
+        L.append(f'"{s}" -> "{d}" [label="  missing · {esc(lab)}  ", style=dotted, color="{C["error"]}", '
+                 f'fontcolor="{C["error"]}"];')
     L.append("}")
     return "\n".join(L)

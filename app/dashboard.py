@@ -26,6 +26,7 @@ from src.matching.matcher import PatternMatcher
 from src.pipeline import RefineMatch
 from src.robustness.certify import INF, certify
 from src.scoring.campaign import TACTIC_ORDER
+import realworld
 
 st.set_page_config(page_title="RefineMatch", page_icon="◆", layout="wide")
 ui.inject_css()
@@ -74,11 +75,12 @@ ent, rm = engine(seed, use_benign, use_temporal, use_novelty, thr)
 
 # ----------------------------------------------------------------------------- hero
 ui.hero("Temporal graph intrusion detection",
-        "Attacks <em>proven</em>, not predicted.",
-        "Every alert is a verifiable match of an ATT&CK behaviour in causal order, contrasted against sanctioned "
-        "look-alikes, and shipped with a certificate and a guaranteed evasion cost.",
-        [badge("training-free", "blue"), badge("verifiable certificates", "teal"),
-         badge("certified robustness", "purple"), badge("streaming", "neutral")])
+        "Attacks <em>matched</em>, explained, checked.",
+        "Every alert is a match of an ATT&CK behaviour in causal order, contrasted against sanctioned look-alikes, "
+        "with a certificate anyone can re-check against the raw events and a lower bound on evasion cost "
+        "within a stated threat model.",
+        [badge("no attack labels for training", "blue"), badge("verifiable certificates", "teal"),
+         badge("bounded-threat-model robustness", "purple"), badge("streaming", "neutral")])
 
 
 # ----------------------------------------------------------------------------- components
@@ -148,7 +150,13 @@ def show_report(rep, key):
                      for e in sorted(det.embedding.evidence, key=lambda e: e.order)]
             benign = [(e.source, e.destination, f"benign · {e.event_type}") for e in det.benign_embedding.evidence] \
                 if det.benign_embedding is not None else []
-            st.graphviz_chart(ui.graph_dot(nodes, edges, benign), use_container_width=True)
+            missing = realworld.missing_pattern_edges(det.pattern, det.embedding.mapping,
+                                                      [(e.pattern_src, e.pattern_dst, e.order)
+                                                       for e in det.embedding.evidence])
+            st.graphviz_chart(ui.graph_dot(nodes, edges, benign, missing), width="stretch")
+            if missing:
+                html(f'<div class="rm-note" style="color:{C["error"]}">Dotted red: {len(missing)} pattern step(s) with '
+                     f'no matching event (partial / relaxed match).</div>')
         steps = "".join(evidence_step(e) for e in sorted(cert.evidence, key=lambda x: (x["order"], x["timestamp"])))
         html(card("Causal evidence", steps, badge(f"temporal {det.score.temporal_score:.2f}", "teal"),
                   eyebrow="one raw event per step"))
@@ -173,7 +181,16 @@ def show_report(rep, key):
                f'{row("if novelty is fixed", "≥ " + fmt_r(rc.deletion_lower_bound_fixed_novelty))}'
                f'<div class="rm-note" style="margin-top:10px"><div class="rm-kpi-label" style="margin-bottom:4px">'
                f'Cheapest evasion analysis</div><ul style="margin:0;padding-left:18px">{plan}</ul></div>')
-        html(card("Robustness", rob, badge("sound", "purple"), eyebrow="certified radius"))
+        flags = (f'{row("attack search", "exact" if rc.attack_search_exhaustive else "bounded")}'
+                 f'{row("benign search", "exact" if rc.benign_search_exhaustive else "bounded")}'
+                 f'{row("break costs", "exact" if rc.deletion_bound_exact else "loose fallback used")}')
+        notes = "".join(f'<div class="rm-note" style="margin-top:6px">{esc(n)}</div>' for n in rc.notes)
+        scope = (f'<div class="rm-note" style="margin-top:10px"><div class="rm-kpi-label" style="margin-bottom:4px">'
+                 f'Threat model</div>{esc(rc.perturbation_model)}. The radius is <b>not</b> a guarantee against '
+                 f'perturbations outside this model.</div>')
+        html(card("Robustness", rob + f'<div style="margin-top:10px">{flags}</div>' + scope + notes,
+                  badge("within threat model", "purple") if rc.exhaustive else badge("bounded search", "warning"),
+                  eyebrow="certified radius"))
     with st.expander("Raw certificate and refinement trace"):
         st.code(cert.to_text(), language=None)
         st.json(cert.refinement_trace, expanded=False)
@@ -196,7 +213,7 @@ def timeline_chart(reports):
 
 
 # ----------------------------------------------------------------------------- pages
-tab1, tab2 = st.tabs(["Analysis", "Experiment results"])
+tab1, tab3, tab2 = st.tabs(["Analysis (synthetic)", "Real-world evaluation", "Synthetic benchmark"])
 with tab1:
     if mode == "Single window":
         rng = np.random.default_rng(int(seed) + 7)
@@ -239,10 +256,13 @@ with tab1:
         with st.container(border=True):
             html('<div class="rm-eyebrow">Window timeline</div><div class="rm-muted" style="font-size:.85rem">'
                  'Dashed line: alert threshold</div>')
-            st.altair_chart(timeline_chart(reports), use_container_width=True)
+            st.altair_chart(timeline_chart(reports), width="stretch")
         w = st.select_slider("Inspect window", options=list(range(len(reports))), value=len(reports) - 1,
                              format_func=lambda i: f"W{i}")
         show_report(reports[w], f"camp-{w}")
+
+with tab3:
+    realworld.render(RESULTS)
 
 with tab2:
     rp = os.path.join(RESULTS, "report.md")
@@ -273,15 +293,16 @@ with tab2:
             cfg["ms / window"] = st.column_config.NumberColumn(format="%.1f")
             with st.container(border=True):
                 html('<div class="rm-eyebrow">E1 · detection quality</div>')
-                st.dataframe(df, hide_index=True, use_container_width=True, column_config=cfg)
+                st.dataframe(df, hide_index=True, width="stretch", column_config=cfg)
         fig = lambda f: os.path.join(RESULTS, "figures", f)
         cols = st.columns(2, gap="medium")
         for col, f in zip(cols, ["e1_detection.png", "e3_stealth.png"]):
             if os.path.exists(fig(f)):
                 with col:
-                    st.image(fig(f), use_container_width=True)
+                    st.image(fig(f), width="stretch")
         if os.path.exists(fig("e4_robustness.png")):
-            st.image(fig("e4_robustness.png"), use_container_width=True)
+            st.image(fig("e4_robustness.png"), width="stretch")
         with st.expander("Full experiment report (E1–E9)"):
             with open(rp, "r", encoding="utf-8") as fh:
                 st.markdown(fh.read())
+    realworld.limitations()
