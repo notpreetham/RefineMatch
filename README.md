@@ -1,150 +1,224 @@
 # RefineMatch
 
-**Training-free, explainable-by-construction, certifiably robust detection of multi-stage network
-attacks using temporal colour refinement.**
+**Temporal-graph attack-pattern matching with benign-template contrast, verifiable detection
+certificates and bounded-threat-model robustness.**
 
-RefineMatch turns authentication and network logs into a temporal graph and detects ATT&CK-mapped
-attack behaviours by *combinatorial matching* rather than learning:
+> **Status.** The core algorithm is frozen and tested (80 tests). It has been evaluated on a synthetic
+> enterprise benchmark. The real-world evaluation harness for the LANL red-team dataset is complete and
+> tested on a LANL-format synthetic sample. **Real LANL results are not yet available**: they will be
+> added here once the dataset run has been completed. No real-world performance claim is made before then.
+
+## 1. Problem and motivation
+
+Enterprise intrusion detection over authentication and network logs has two recurring failure modes:
+
+* **Look-alike false positives.** Many attack behaviours (remote logon chains, ticket bursts, scans,
+  beacons, uploads) have sanctioned twins: jump-host administration, monitoring sweeps, ticket renewal,
+  update polling, cloud sync. Rules and anomaly scores flag both.
+* **Unverifiable alerts.** Learned detectors and graph sketches produce a score, not a reason. An analyst
+  cannot check *which* events made the alert, or how much an attacker would have to change to avoid it.
+
+## 2. Research objective
+
+To test whether **temporal attack-pattern containment**, combined with **benign-behaviour-aware scoring**
+and **independently verifiable evidence**, gives meaningful improvements over conventional detectors
+(threshold rules, per-host statistics, Weisfeiler–Leman graph-histogram anomaly detection) on the
+behaviours those patterns describe. It also asks what each component contributes, measured with ablations.
+
+## 3. Architecture
 
 ```
-logs ─► temporal graph ─► temporal colour refinement (TCR) ─► IR pattern matching ─► contrastive score
-                                   │                                │                     │
-                         streaming, O(1)/event              certificate (proof)     robustness radius
-                                                                                          │
-                                                               campaign stitching ◄───────┘
+ logs ──► ingestion ──► temporal graph ──► temporal colour refinement (TCR) ──► benign colour profile
+ (LANL,     (normalise,    (typed, time-       (causal WL; incremental,             (novelty term)
+  CSV,       unknown        ordered edges,       append-local)                            │
+  synthetic) stays unknown) roles)                                                        ▼
+                               │                                                  contrastive score
+                               └──► IR temporal subgraph matching ──► attack sim × (1 − λ·benign sim) × novelty
+                                    (attack + benign templates)              │
+                                                                             ├──► detection certificate (re-checkable)
+                                                                             ├──► robustness bound (stated threat model)
+                                                                             └──► campaign stitching across windows
 ```
 
-## Why it is different
+| Directory | Contents |
+|---|---|
+| `src/core` | data models, configuration, event and role vocabulary |
+| `src/ingestion` | LANL / CSV loaders (bounded-memory streaming), synthetic enterprise generator |
+| `src/graph` | temporal graph, role inference, typed time-sorted index, streaming detector |
+| `src/refinement` | deterministic multiset hashing, TCR (batch + incremental), static WL, kernels |
+| `src/matching` | pattern language, individualization–refinement matcher, template library |
+| `src/scoring` | contrastive scorer, benign colour profile, campaign stitching |
+| `src/explanation` | detection certificates and an independent verifier |
+| `src/robustness` | robustness certificates, adversarial perturbations |
+| `src/sharing` | anonymised, signed template export/import |
+| `src/templates_llm` | optional Claude-drafted templates behind validation gates |
+| `src/evaluation` | baselines, metrics, synthetic suite (E1–E9), LANL evaluation |
+| `app/` | Streamlit dashboard |
+| `docs/` | research report, publication roadmap |
 
-| | Learned detectors (GNNs, KAIROS, Euler…) | Query-graph matching (POIROT) | Graph sketches (UNICORN) | **RefineMatch** |
-|---|---|---|---|---|
-| Needs attack labels / training | yes | no | no | **no** |
-| Respects causal time order | partly | partly | no | **yes (TCR, provable)** |
-| Suppresses benign look-alikes | implicitly | no | no | **explicit benign contrast** |
-| Explanation | post-hoc, approximate | alignment | none | **machine-checkable certificate** |
-| Evasion guarantee | none / smoothing | none | none | **certified edit radius** |
-| Streaming cost per event | model inference | – | sketch update | **O(K) hashes (append-local)** |
-| Multi-stage reasoning | limited | per query | no | **kill-chain stitching** |
-| Cross-org sharing | model weights | query graphs | – | **signed, anonymised behaviour templates** |
-| Template authoring | – | manual | – | **LLM-drafted, automatically validated** |
+## 4. Algorithm workflow (one time window)
 
-## Contributions (each backed by code and an experiment)
+1. **Graph.** Events become typed, timestamped edges. Roles come from an asset inventory if one is
+   available; otherwise they are inferred from the services a host answers. Hosts with no evidence are
+   `unknown`, never an invented specialised role.
+2. **TCR.** Each event carries the other endpoint's colour *strictly before* its timestamp. Colours
+   therefore encode causal (time-respecting) structure, and appending an event changes only its two
+   endpoints, so streaming updates cost O(K) hashes per event.
+3. **Matching.** For every attack template, candidate sets are refined by containment until they stop
+   changing. Individualization branches on the most constrained node, causal order is verified with
+   earliest-feasible timestamps, interchangeable leaves are compressed, and relaxed variants are tried
+   (thresholds and edge subsets). Every bounded step reports whether it hit a limit.
+4. **Contrastive score.** `score = attack_sim × (1 − λ · benign_sim) × (α + (1 − α) · novelty)`, where
+   `benign_sim` is the best explanation of the same evidence by a benign template, and `novelty` is
+   how rare the hosts' TCR colours are in benign history (α = 0.85, λ = 1, threshold 0.65).
+5. **Outputs.** Alerts carry a certificate (embedding, one raw event per step, causal order, refinement
+   trace, why each benign template fails). They also carry a robustness bound: the minimum number of
+   event deletions or insertions to evade, under fixed timestamps and fixed roles. Alerts across windows
+   are stitched into campaigns.
 
-1. **Temporal colour refinement (TCR)** – a causal Weisfeiler–Leman variant
-   ([src/refinement/temporal.py](src/refinement/temporal.py)). It separates causal from non-causal
-   chains, which static 1-WL (and hence message-passing GNNs) cannot. Appending an event changes
-   only the colours of its two endpoints (*append-locality*), so streaming updates cost O(K) per
-   event: **×140 faster** than recomputing WL (E5).
-2. **Individualization-refinement temporal subgraph matching**
-   ([src/matching/matcher.py](src/matching/matcher.py)): containment refinement plus
-   individualization, causal-order verification, leaf compression for fan-out behaviours, graceful
-   relaxation, and an explicit exactness / confidence report (E9).
-3. **Contrastive scoring against benign look-alikes**
-   ([src/scoring/contrastive.py](src/scoring/contrastive.py)). Attack templates are broad (high
-   recall); benign templates (jump-host admin, monitoring sweeps, cloud sync, ticket renewal, update
-   polling) explain sanctioned behaviour away. Without it the false-positive rate is 74%; with it, 0% (E1/E2).
-4. **Explainable-by-construction alerts** ([src/explanation/certificate.py](src/explanation/certificate.py)):
-   every alert carries a certificate (embedding, one raw event per step, causal order, refinement
-   trace, why each benign template fails) that an independent verifier re-checks: **100% verified,
-   100% of tampered certificates rejected** (E7).
-5. **Certified robustness** ([src/robustness/certify.py](src/robustness/certify.py)): a sound lower
-   bound on the number of attacker event edits needed to evade, under an explicit threat model
-   (essential steps, fixed asset roles, worst-case novelty). Validated empirically: **0 violations in
-   141 attacks with fewer edits than the bound** (E4). The periodicity test was redesigned (longest
-   periodic subsequence) so that C2 beacon detection is insertion-monotone and therefore certifiable.
-6. **Campaign stitching** ([src/scoring/campaign.py](src/scoring/campaign.py)): DP over a kill-chain
-   DAG of detections that share hosts, with noisy-OR evidence accumulation (E6).
-7. **Privacy-preserving behavioural sharing** ([src/sharing/fingerprint.py](src/sharing/fingerprint.py)):
-   a detection becomes a signed, anonymised template (roles + structure only, k-anonymity report,
-   TCR canonical hash) that detects the same attack at another organisation (E8).
-8. **LLM-assisted template authoring** ([src/templates_llm/generator.py](src/templates_llm/generator.py)):
-   Claude drafts templates under a strict JSON schema; each draft must pass well-formedness,
-   self-consistency (a synthetic instance built from the template is matched) and specificity (it
-   does not fire on benign history) before acceptance. The LLM proposes; the matcher decides.
+## 5. Contributions (each tied to code and an experiment)
 
-## Headline results (synthetic benchmark – see [results/report.md](results/report.md))
+| # | Contribution | Code | Evidence |
+|---|---|---|---|
+| 1 | Temporal colour refinement: causal WL with incremental, append-local updates | `src/refinement/temporal.py` | E5: incremental update ≈ ×136 faster than recomputing static WL |
+| 2 | Individualization–refinement temporal subgraph matching, with explicit completeness reporting | `src/matching/matcher.py` | E9; 36 correctness regression tests |
+| 3 | Contrastive scoring against benign look-alike templates | `src/scoring/contrastive.py` | E1/E2 ablation: FPR 0.00 vs 0.74 without it (synthetic) |
+| 4 | Detection certificates re-checked by an independent verifier | `src/explanation/certificate.py` | E7: 60/60 verified, 60/60 tampered rejected |
+| 5 | Robustness lower bounds under an explicit fixed-timestamp / fixed-role edit model | `src/robustness/certify.py` | E4: 0 violations in 141 attacks below the bound |
+| 6 | Multi-window campaign stitching | `src/scoring/campaign.py` | E6 |
+| 7 | Anonymised, signed behaviour templates for sharing | `src/sharing/fingerprint.py` | E8 |
 
-| Detector | AUC | Precision | Recall | FPR |
-|---|---|---|---|---|
-| **RefineMatch** | **1.000** | **1.00** | **1.00** | **0.00** |
-| – without benign contrast | 0.871 | 0.48 | 1.00 | 0.74 |
-| – without temporal order | 0.904 | 0.80 | 1.00 | 0.17 |
-| Threshold rules (Sigma-style) | 0.636 | 0.48 | 1.00 | 0.73 |
-| Per-host z-score | 0.716 | 0.60 | 0.20 | 0.09 |
-| WL-histogram anomaly (UNICORN-style) | 0.489 | 0.45 | 0.15 | 0.12 |
-| Host WL + logistic regression (**supervised**) | 0.565 | 0.56 | 0.15 | 0.08 |
+These are design contributions demonstrated on synthetic data. Whether they improve on existing systems
+on real data is exactly what the LANL evaluation is for.
 
-> ⚠️ These numbers come from a synthetic enterprise generator written for this project. They show
-> that the mechanisms work and that each component matters (ablations); they are **not** evidence
-> of real-world performance. The perfect scores mostly reflect that the attack templates were
-> written for the attacks the generator produces. See *Limitations*.
+## 6. Datasets
 
-Honest weak spots that the experiments already expose:
-- Recall drops to 0.50 for maximally stealthy variants (E3), where threshold rules keep 0.87 recall,
-  but at a 73% false-positive rate.
-- Exfiltration's certified radius is small (1 edit): an attacker who also uploads to a sanctioned
-  SaaS provider gets part of the evidence explained away. This is a real evasion path, and it is
-  visible in the certificate.
-- Timing jitter of 15 minutes lowers detection to 0.83 (E4).
+| Dataset | Status | Notes |
+|---|---|---|
+| Synthetic enterprise (`src/ingestion/synthetic.py`) | used for E1–E9 | 5 attack kinds and 6 hard-negative look-alikes; oracle host roles |
+| **LANL cyber1 auth + red team** (primary real dataset) | harness complete, **run pending** | `auth.txt.gz` (~7 GB) and `redteam.txt.gz`; request access at csr.lanl.gov/data/cyber1 |
+| LANL-format synthetic sample | pipeline check only | `--make-sample`; always labelled synthetic |
+| Generic CSV (Zeek / CIC flows) | loader only | not evaluated |
 
-## Quick start
+**Why LANL.** Its red-team ground truth is authentication-based lateral movement, which matches the
+`lateral_movement` template directly. Its auth records map onto the event vocabulary (`auth_remote`,
+`kerberos_tgs`, `kerberos_tgt`) without guessing.
+
+**Limitations.** Only some templates apply to LANL auth data. There is no asset inventory, so specialised
+roles (jump host, monitoring, backup) cannot be inferred, which means the benign templates that need
+them cannot fire. Red-team labels mark individual logons, not full campaigns.
+
+### Synthetic tests vs real-world evaluation
+* **Unit and regression tests** (`tests/`) check algorithmic properties on tiny hand-built graphs.
+* **The synthetic benchmark** (E1–E9) shows each mechanism works and matters. It shares design
+  assumptions with the templates, so its near-perfect scores are *not* evidence of real-world performance.
+* **The real-world evaluation** (`src/evaluation/lanl.py`) runs on LANL with a chronological split and
+  frozen templates. Only its numbers can support a performance claim.
+
+## 7. Experimental methodology (LANL)
+
+* **Chronological split.** Training uses the hours immediately before the first red-team event (no
+  labels used). Testing uses every hour with red-team activity, plus seeded benign hours after the first attack.
+* **Frozen settings.** Roles are inferred from training hours, then frozen. The threshold (0.65) and
+  templates are fixed before testing. Baseline thresholds are calibrated to 5% FPR on training hours.
+  Labels are read only by the scorer of the evaluation (a test checks that detection ignores them).
+* **Same inputs.** Every method sees the same windows. With `--max-events`, all methods share the same
+  label-blind uniform subsample.
+* **Units, never mixed:**
+  * *Window* (1 hour): AUC, PR-AUC, precision, recall, F1, FPR.
+  * *Host* (hour, computer): precision, recall, F1.
+  * *Episode* (consecutive red-team hours): recall, detection latency.
+* **Resources:** runtime per window, throughput (events/s), load and fit time, peak RSS.
+
+### Baselines and ablations
+* Ablations (one component off): no benign contrast, no temporal order, no TCR novelty term, no individualization.
+* Baselines:
+  * threshold rules (Sigma-style);
+  * per-host z-score;
+  * WL-histogram anomaly (structural, UNICORN-style);
+  * TCR-histogram anomaly (colour refinement only).
+* On the synthetic benchmark only: a supervised host-level WL + logistic-regression baseline (uses labels).
+
+## 8. Results
+
+### Synthetic benchmark (`results/report.md`, 148 test windows, seed 0)
+
+| Detector | AUC | Precision | Recall | F1 | FPR |
+|---|---|---|---|---|---|
+| RefineMatch (full) | 1.000 | 1.00 | 1.00 | 1.00 | 0.00 |
+| − no benign contrast | 0.871 | 0.48 | 1.00 | 0.65 | 0.74 |
+| − no temporal order | 0.904 | 0.80 | 1.00 | 0.89 | 0.17 |
+| − no novelty term | 1.000 | 1.00 | 1.00 | 1.00 | 0.00 |
+| − no individualization | 0.940 | 1.00 | 0.88 | 0.94 | 0.00 |
+| Threshold rules | 0.636 | 0.48 | 1.00 | 0.65 | 0.73 |
+| Per-host z-score | 0.716 | 0.60 | 0.20 | 0.30 | 0.09 |
+| WL-histogram anomaly | 0.489 | 0.45 | 0.15 | 0.23 | 0.12 |
+| Host WL + logistic regression (supervised) | 0.565 | 0.56 | 0.15 | 0.24 | 0.08 |
+
+Weak spots the synthetic experiments already show:
+* recall falls to 0.50 at maximum stealth, where rules keep 0.87 (at FPR 0.73);
+* exfiltration's certified radius is 1 edit;
+* 15-minute timing jitter reduces detection to 0.83;
+* the novelty (TCR) term has no measurable effect on the synthetic benchmark.
+
+### LANL (real data)
+**Pending.** Run `python -m src.evaluation.lanl --data ~/data/lanl --out results/lanl`. The report is
+written to `results/lanl/report.md` and appears in the dashboard's *Real-world evaluation* tab.
+`results/lanl_sample/` holds the pipeline check on the LANL-format synthetic sample. Those numbers are
+not real-world results.
+
+## 9. Installation and execution
+
+Requires Python ≥ 3.10.
 
 ```bash
+python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-python -m pytest -q                                   # 31 tests
-python -m src.evaluation.experiments --out results    # full suite, ~40 s
-streamlit run app/dashboard.py                        # analyst dashboard
+python -m pytest -q                                    # 80 tests, ~5 s
+python -m src.evaluation.experiments --out results     # synthetic suite E1–E9, ~45 s
 ```
 
-```python
-from src.ingestion.synthetic import SyntheticEnterprise, generate_benchmark
-from src.pipeline import RefineMatch
-from src.matching.matcher import PatternMatcher
-from src.robustness.certify import certify
-from src.explanation.certificate import build_certificate
+Real-world evaluation (LANL):
 
-ent = SyntheticEnterprise(seed=0)
-rm = RefineMatch(known_roles=ent.roles).fit_baseline(
-    [w.events for w in generate_benchmark(20, 0, 0, seed=1, enterprise=ent)])
-window = generate_benchmark(0, 1, 0, seed=2, enterprise=ent)[0]
-report = rm.analyze_window(window.events)
-det = report.detections[0]
-m = PatternMatcher(report.index)
-print(build_certificate(det, m, rm.scorer, certify(det, m, rm.scorer)).to_text())
+```bash
+# put auth.txt.gz and redteam.txt.gz in ~/data/lanl (never commit them)
+python -m src.evaluation.lanl --data ~/data/lanl --out results/lanl --max-events 50000   # quick pass
+python -m src.evaluation.lanl --data ~/data/lanl --out results/lanl                      # full run
 ```
 
-Real data: [src/ingestion/loaders.py](src/ingestion/loaders.py) reads the LANL *Comprehensive
-Multi-Source Cyber-Security Events* files (`auth.txt`, `flows.txt`, `redteam.txt`) and generic CSV
-(Zeek / CIC flow exports).
+Pipeline check without the dataset:
 
-## Repository layout
-
-```
-src/core          data models, configuration, vocabulary
-src/ingestion     LANL / CSV loaders, synthetic enterprise + attacks + hard negatives
-src/graph         temporal graph, role inference, windows, typed index, streaming detector
-src/refinement    deterministic hashing, TCR (batch + incremental), static WL, WL kernels
-src/matching      pattern language, IR matcher, ATT&CK + benign template library
-src/scoring       contrastive scorer, benign colour profile, campaign stitching
-src/explanation   detection certificates + independent verifier
-src/robustness    robustness certificates, adversarial perturbations
-src/sharing       anonymised, signed template export / import
-src/templates_llm Claude-drafted templates with validation gates
-src/evaluation    baselines, metrics, experiment suite (E1–E9)
-app/              Streamlit dashboard
-tests/            31 tests (properties of TCR, matcher, certificates, sharing, loaders, LLM loop)
+```bash
+python -m src.evaluation.lanl --make-sample data/sample_lanl
+python -m src.evaluation.lanl --data data/sample_lanl --out results/lanl_sample --train-hours 6 --benign-test-hours 8
 ```
 
-## Limitations and what must happen before submission
+### Dashboard
 
-1. **Real data.** Run the suite on LANL (red-team auth events, which map directly to the
-   lateral-movement template), DARPA OpTC, and ideally one CIC dataset. Report results by day, with
-   templates frozen *before* looking at the test days.
-2. **Stronger baselines on the same data:** published Euler (LANL numbers are reported in its paper),
-   a GraphSAGE/GIN node classifier, and UNICORN's released code.
-3. **Template coverage.** Use the LLM generator to produce templates for 20–40 ATT&CK techniques
-   and report precision of generated vs hand-written templates.
-4. **Role inference without a CMDB.** The certificates assume roles the attacker cannot change.
-   Measure sensitivity when roles are inferred from behaviour.
-5. **Formal write-up** of the TCR properties (time-respecting-walk characterisation,
-   append-locality) and soundness of the deletion bound; the code comments state the arguments.
+```bash
+streamlit run app/dashboard.py
+```
+
+The dashboard has three tabs:
+* **Analysis (synthetic)**: live detection on generated windows. It shows the certificate, robustness
+  bound with its threat model, and search completeness.
+* **Real-world evaluation**: reads `results/lanl/results.json`, or the labelled sample. It has an
+  overview, method comparison, detection explorer (pattern vs observed graph, missing steps marked) and
+  dataset/split details.
+* **Synthetic benchmark**: E1–E9 results.
+
+## 10. Known limitations
+
+1. **No real-world results yet.** Until the LANL run is done, all performance numbers are synthetic.
+2. **Robustness bounds** hold only for fixed-timestamp, fixed-role event deletion and insertion. They do
+   not cover timing shifts, reordering, `max_span` changes or tactic substitution.
+3. **Bounded search.** The IR node budget (5000), individualization depth and branching, the embedding
+   list (16), edge-subset relaxations (40), periodicity seeding (above 400 events or 1500 candidate
+   periods) and the brute-force temporal break cost (14 events) are all limited. Each result reports
+   which limit, if any, was reached (`incomplete_reasons`); limits are not silently ignored.
+4. **Roles without an inventory.** Roles are inferred from traffic; specialised roles are not inferable on LANL.
+5. **Hand-written templates.** There are 5 attack and 7 benign templates. LANL exercises mainly lateral movement.
+6. **Baselines are our implementations.** Published systems (e.g. Euler, UNICORN's released code) are
+   not yet compared on the same split. See [docs/PUBLICATION_ROADMAP.md](docs/PUBLICATION_ROADMAP.md).
+
+Full research write-up: [docs/REPORT.md](docs/REPORT.md).
