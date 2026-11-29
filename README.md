@@ -80,7 +80,7 @@ logs ─► temporal graph ─► temporal colour refinement (TCR) ─► IR pat
 > written for the attacks the generator produces. See *Limitations*.
 
 Honest weak spots that the experiments already expose:
-- Recall drops to 0.47 for maximally stealthy variants (E3), where threshold rules keep 0.87 recall,
+- Recall drops to 0.50 for maximally stealthy variants (E3), where threshold rules keep 0.87 recall,
   but at a 73% false-positive rate.
 - Exfiltration's certified radius is small (1 edit): an attacker who also uploads to a sanctioned
   SaaS provider gets part of the evidence explained away. This is a real evasion path, and it is

@@ -12,7 +12,7 @@
       "tn": 88,
       "auc": 1.0,
       "ap": 1.0,
-      "ms_per_window": 12.817344150027713
+      "ms_per_window": 13.371535249658534
     },
     "  - no benign contrast": {
       "threshold": 0.65,
@@ -26,7 +26,7 @@
       "tn": 23,
       "auc": 0.8710227272727272,
       "ap": 0.6906536544220253,
-      "ms_per_window": 10.403790989437619
+      "ms_per_window": 10.418553610105771
     },
     "  - no temporal order": {
       "threshold": 0.65,
@@ -40,7 +40,7 @@
       "tn": 73,
       "auc": 0.9036931818181818,
       "ap": 0.6710142312334229,
-      "ms_per_window": 12.789426623163996
+      "ms_per_window": 14.825249040448988
     },
     "  - no novelty term": {
       "threshold": 0.65,
@@ -54,7 +54,7 @@
       "tn": 88,
       "auc": 1.0,
       "ap": 1.0,
-      "ms_per_window": 7.984249978452115
+      "ms_per_window": 8.810315583203291
     },
     "  - no individualization": {
       "threshold": 0.65,
@@ -68,7 +68,7 @@
       "tn": 88,
       "auc": 0.9400568181818182,
       "ap": 0.936690052935751,
-      "ms_per_window": 12.2452974319458
+      "ms_per_window": 13.552520726178145
     },
     "WL-histogram anomaly (UNICORN-style)": {
       "threshold": 0.28628803307473355,
@@ -82,7 +82,7 @@
       "tn": 77,
       "auc": 0.48920454545454545,
       "ap": 0.4405584847438755,
-      "ms_per_window": 3.6427426982570337
+      "ms_per_window": 3.5431530024554276
     },
     "TCR-histogram anomaly": {
       "threshold": 0.2913932316696713,
@@ -96,7 +96,7 @@
       "tn": 78,
       "auc": 0.47945075757575756,
       "ap": 0.432929572682463,
-      "ms_per_window": 11.202063109423662
+      "ms_per_window": 10.885863690762905
     },
     "Per-host z-score": {
       "threshold": 0.5303133870762011,
@@ -110,7 +110,7 @@
       "tn": 80,
       "auc": 0.7162878787878788,
       "ap": 0.6281072115841284,
-      "ms_per_window": 0.5162422721450394
+      "ms_per_window": 0.4510267360790356
     },
     "Threshold rules (Sigma-style)": {
       "threshold": 1.0,
@@ -124,7 +124,7 @@
       "tn": 24,
       "auc": 0.6363636363636364,
       "ap": 0.2985246237878785,
-      "ms_per_window": 0.16644677600345095
+      "ms_per_window": 0.16329739544842695
     },
     "Host WL features + logistic regression (supervised) [uses labels]": {
       "threshold": 0.9938108925639167,
@@ -138,7 +138,7 @@
       "tn": 81,
       "auc": 0.5647727272727273,
       "ap": 0.4627689171380742,
-      "ms_per_window": 3.530797120687124
+      "ms_per_window": 3.351100393243738
     }
   },
   "E2_per_scenario": {
@@ -305,7 +305,7 @@
       "WL-histogram anomaly (UNICORN-style)": 0.1
     },
     "1.0": {
-      "RefineMatch (full)": 0.4666666666666667,
+      "RefineMatch (full)": 0.5,
       "Threshold rules (Sigma-style)": 0.8666666666666667,
       "WL-histogram anomaly (UNICORN-style)": 0.1
     }
@@ -350,7 +350,7 @@
         "0": 1.0,
         "1": 0.95,
         "3": 0.75,
-        "10": 0.38333333333333336
+        "10": 0.4166666666666667
       },
       "noise": {
         "0": 1.0,
@@ -377,14 +377,14 @@
   "E5_streaming": {
     "refinement_update": {
       "events": 800,
-      "incremental_tcr_us": 16.573646280448884,
-      "recompute_static_wl_us": 2335.0152087732567,
-      "speedup": 140.88723563068672
+      "incremental_tcr_us": 16.985416259558406,
+      "recompute_static_wl_us": 2313.002812479681,
+      "speedup": 136.17580971429282
     },
     "stream_events": 5414,
-    "stream_seconds": 0.5992418749956414,
-    "events_per_second": 9034.749115354094,
-    "tcr_us_per_event": 16.98580975435285,
+    "stream_seconds": 0.7138407079910394,
+    "events_per_second": 7584.3251013753625,
+    "tcr_us_per_event": 17.025697027051997,
     "match_checks": 67,
     "detection_latency_s": {
       "network_scan": 0.0,
@@ -492,7 +492,7 @@
     "tamper_detected": 60,
     "mean_evidence_events": 1.6,
     "examples": {
-      "lateral_movement": "ALERT lateral_movement [lateral-movement; T1021, T1550.002]  score=1.00 (critical)\n  hosts: a=WS024(workstation), b=WS034(workstation), c=WS019(workstation)\n  evidence (causal order):\n    [1] 2023-11-18 14:21:40  WS024 -> WS034  auth_remote  (count=1)\n    [2] 2023-11-18 14:27:21  WS034 -> WS019  auth_remote  (count=1)\n  attack_sim=1.00  benign_sim=0.00  novelty=1.00  temporal=1.00  structural=1.00\n  why not benign: no benign counterpart (admin_jump, helpdesk_support) matches these hosts\n  unexplained: WS024(workstation)->WS034(workstation) 'auth_remote' cannot match any edge of admin_jump\n  unexplained: WS034(workstation)->WS019(workstation) 'auth_remote' cannot match any edge of admin_jump\n  search: 1 individualization(s), exhaustive\n  robustness: certified radius inf edits (deletion >= inf, insertion >= inf)",
+      "lateral_movement": "ALERT lateral_movement [lateral-movement; T1021, T1550.002]  score=1.00 (critical)\n  hosts: a=WS024(workstation), b=WS034(workstation), c=WS019(workstation)\n  evidence (causal order):\n    [1] 2023-11-18 14:21:40  WS024 -> WS034  auth_remote  (count=1)\n    [2] 2023-11-18 14:27:21  WS034 -> WS019  auth_remote  (count=1)\n  attack_sim=1.00  benign_sim=0.00  novelty=1.00  temporal=1.00  structural=1.00\n  why not benign: no benign counterpart (admin_jump, helpdesk_support) matches these hosts\n  unexplained: WS024(workstation)->WS034(workstation) 'auth_remote' cannot match any edge of admin_jump\n  unexplained: WS034(workstation)->WS019(workstation) 'auth_remote' cannot match any edge of admin_jump\n  search: 1 individualization(s), exhaustive\n  robustness: certified radius inf edits (deletion >= inf, insertion >= inf) [scope: fixed-timestamp, fixed-role event deletion/insertion (does not certify timestamp shifts, event reordering, max_span timing changes, or tactic substitution)]",
       "kerberoasting": "ALERT kerberoasting [credential-access; T1558.003, T1087.002]  score=1.00 (critical)\n  hosts: a=WS015(workstation), d=DC01(dc)\n  evidence (causal order):\n    [1] 2023-11-19 02:30:16  WS015 -> DC01  ldap  (count=1)\n    [2] 2023-11-19 02:30:18  WS015 -> DC01  kerberos_tgs  (count=19)\n  attack_sim=1.00  benign_sim=0.00  novelty=1.00  temporal=1.00  structural=1.00\n  why not benign: no benign counterpart (service_ticket_renewal) matches these hosts\n  unexplained: WS015(workstation)->DC01(dc) 'ldap' cannot match any edge of service_ticket_renewal\n  unexplained: WS015(workstation)->DC01(dc) 'kerberos_tgs' cannot match any edge of service_ticket_renewal\n  search: 0 individualization(s), exhaustive\n  robustness: certified radius 10 edits (deletion >= 10, insertion >= inf)",
       "network_scan": "ALERT network_scan [discovery; T1046, T1018]  score=1.00 (critical)\n  hosts: s=WS035(workstation), t=ADM01(admin_ws)\n  fact: WS035 contacted 23 distinct hosts via 'conn' (threshold 15)\n  fact: 23 interchangeable hosts fit pattern node 't'\n  evidence (causal order):\n    [1] 2023-11-19 14:22:44  WS035 -> ADM01  conn  (count=1)\n  attack_sim=1.00  benign_sim=0.00  novelty=1.00  temporal=1.00  structural=1.00\n  why not benign: no benign counterpart (monitoring_sweep) matches these hosts\n  unexplained: WS035(workstation)->ADM01(admin_ws) 'conn' cannot match any edge of monitoring_sweep\n  search: 0 individualization(s), exhaustive\n  robustness: certified radius 9 edits (deletion >= 9, insertion >= inf); 12 deletions if the novelty term cannot be manipulated",
       "exfiltration": "ALERT exfiltration [exfiltration; T1041, T1567, T1039]  score=0.88 (critical)\n  hosts: a=WS014(workstation), f=FS01(fileserver), x=EVIL001(external)\n  evidence (causal order):\n    [1] 2023-11-20 02:26:51  WS014 -> FS01  smb_file  (count=7)\n    [2] 2023-11-20 02:37:46  WS014 -> EVIL001  http_upload  (count=1)\n  attack_sim=1.00  benign_sim=0.12  novelty=1.00  temporal=1.00  structural=1.00\n  why not benign: closest benign template 'cloud_sync' explains only 12% of the weighted evidence\n  unexplained: WS014(workstation)->EVIL001(external) 'http_upload' cannot match any edge of cloud_sync\n  search: 0 individualization(s), exhaustive\n  robustness: certified radius 1 edits (deletion >= 7, insertion >= 1)",
@@ -546,31 +546,35 @@
       "score": 0.0,
       "lateral_exhaustive": false,
       "lateral_confidence": 0.5206611570247934,
-      "seconds": 0.007722500013187528
+      "seconds": 0.008123666979372501,
+      "lateral_bounded_by": "IR search pruned 58 branch(es) (budget/branching/depth limits)"
     },
     "1": {
       "score": 0.925,
-      "lateral_exhaustive": true,
-      "lateral_confidence": 1.0,
-      "seconds": 0.028217249986482784
+      "lateral_exhaustive": false,
+      "lateral_confidence": 0.9,
+      "seconds": 0.028609917004359886,
+      "lateral_bounded_by": "embedding list capped after deduplication"
     },
     "2": {
       "score": 0.925,
-      "lateral_exhaustive": true,
-      "lateral_confidence": 1.0,
-      "seconds": 0.02879804198164493
+      "lateral_exhaustive": false,
+      "lateral_confidence": 0.9,
+      "seconds": 0.028668540995568037,
+      "lateral_bounded_by": "embedding list capped after deduplication"
     },
     "3": {
       "score": 0.925,
-      "lateral_exhaustive": true,
-      "lateral_confidence": 1.0,
-      "seconds": 0.028360625001369044
+      "lateral_exhaustive": false,
+      "lateral_confidence": 0.9,
+      "seconds": 0.02840700000524521,
+      "lateral_bounded_by": "embedding list capped after deduplication"
     }
   },
   "meta": {
     "quick": false,
     "seed": 0,
-    "seconds": 40.19526219367981,
+    "seconds": 41.42329692840576,
     "test_windows": 148,
     "attack_windows": 60,
     "threshold_refinematch": 0.65

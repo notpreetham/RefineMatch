@@ -296,7 +296,8 @@ def run(out: str, quick: bool = False, seed: int = 0) -> dict:
         dt = time.perf_counter() - t
         lm = next((x for x in rep.detections if x.pattern.name == "lateral_movement"), None)
         e9[str(depth)] = {"score": rep.score, "lateral_exhaustive": lm.exhaustive if lm else None,
-                          "lateral_confidence": lm.match_confidence if lm else None, "seconds": dt}
+                          "lateral_confidence": lm.match_confidence if lm else None, "seconds": dt,
+                          "lateral_bounded_by": "; ".join(lm.incomplete_reasons) if lm else None}
     print(f"[E9] {e9}")
     R["E9_individualization"] = e9
 
@@ -494,10 +495,11 @@ def _report(R, path):
           "|---|---|---|---|---|"]
     for k, v in R["E8_sharing"].items():
         L.append(f"| {k} | {_fmt(v['recall_at_B'])} | {_fmt(v['fpr_at_B'])} | {v['privacy_all_ok']} | {v['signature_rejects_tampering']} |")
-    L += ["", "## E9 Individualization budget (8 symmetric remote-logon chains)", "", "| depth | score | exhaustive | confidence | seconds |",
-          "|---|---|---|---|---|"]
+    L += ["", "## E9 Individualization budget (8 symmetric remote-logon chains)", "", "| depth | score | exhaustive | confidence | bounded by | seconds |",
+          "|---|---|---|---|---|---|"]
     for dpt, v in R["E9_individualization"].items():
-        L.append(f"| {dpt} | {_fmt(v['score'])} | {v['lateral_exhaustive']} | {_fmt(v['lateral_confidence'])} | {_fmt(v['seconds'], 3)} |")
+        L.append(f"| {dpt} | {_fmt(v['score'])} | {v['lateral_exhaustive']} | {_fmt(v['lateral_confidence'])} | "
+                 f"{v.get('lateral_bounded_by') or '-'} | {_fmt(v['seconds'], 3)} |")
     L += ["", f"_Total runtime {R['meta']['seconds']:.0f}s._", ""]
     with open(path, "w", encoding="utf-8") as fh:
         fh.write("\n".join(L))
