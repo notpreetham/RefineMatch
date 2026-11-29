@@ -141,3 +141,84 @@ class TestBenignExhaustivenessPropagation:
         assert det is not None
         assert det.attack_exhaustive and not det.benign_exhaustive and not det.exhaustive
         assert any("benign-template search" in r for r in det.incomplete_reasons)
+
+
+class TestRelaxationCapRealPattern:
+    """A genuine 6-edge pattern has 6 + 15 + 20 = 41 edge subsets (> the cap of 40)."""
+
+    def _fixture(self):
+        hosts = [f"h{i}" for i in range(6)]
+        roles = {"a": "workstation", **{h: "server" for h in hosts}}
+        events = [ev(10.0 * (i + 1), "a", h, "auth_remote") for i, h in enumerate(hosts)]
+        nodes = {"a": NodeSpec(roles={"workstation"}), **{f"t{i}": NodeSpec(roles={"server"}) for i in range(6)}}
+        edges = [EdgeSpec("a", f"t{i}", {"auth_remote"}, order=i + 1) for i in range(6)]
+        return _idx(events, roles), Pattern("six_edges", "attack", nodes, edges)
+
+    def test_41_subsets_reports_one_dropped(self):
+        ix, pattern = self._fixture()
+        variants, dropped = PatternMatcher.relaxation_variants(pattern, with_truncation=True)
+        assert dropped == 1 and len(variants) == 3 + 40
+        res = PatternMatcher(ix).match(pattern)
+        assert res.similarity == 1.0                 # the attack is still found ...
+        assert not res.exhaustive                    # ... but the result is honestly bounded
+        assert any("relaxation" in r for r in res.incomplete_reasons)
+
+    def test_without_relaxation_small_input_is_exact(self):
+        ix, pattern = self._fixture()
+        res = PatternMatcher(ix).match(pattern, relax=False)
+        assert res.exhaustive and not res.incomplete_reasons and res.confidence == 1.0
+
+
+class TestCertificateCompleteness:
+    def _lateral(self):
+        from src.robustness.certify import certify
+        roles = {"w1": "workstation", "w2": "workstation", "s1": "server"}
+        events = [ev(10.0, "w1", "w2", "auth_remote"), ev(20.0, "w2", "s1", "auth_remote")]
+        ix = _idx(events, roles)
+        lib = template_library()
+        matcher, scorer = PatternMatcher(ix), ContrastiveScorer(lib)
+        det = scorer.score_pattern(matcher, lib["lateral_movement"])
+        return certify, det, matcher, scorer
+
+    def test_small_exact_case_all_flags_true(self):
+        certify, det, matcher, scorer = self._lateral()
+        rc = certify(det, matcher, scorer)
+        assert rc.exhaustive and rc.attack_search_exhaustive and rc.benign_search_exhaustive
+        assert rc.deletion_bound_exact
+        assert "fixed-timestamp" in rc.perturbation_model and "timestamp shifts" in rc.perturbation_model
+
+    def test_bounded_benign_flows_into_certificate(self):
+        certify, det, matcher, scorer = self._lateral()
+        det.benign_exhaustive = False
+        det.__post_init__()
+        rc = certify(det, matcher, scorer)
+        assert not rc.exhaustive and not rc.benign_search_exhaustive and rc.attack_search_exhaustive
+        assert any("not guaranteed" in n for n in rc.notes)
+
+    def test_bounded_attack_keeps_lb_valid_wording(self):
+        certify, det, matcher, scorer = self._lateral()
+        det.attack_exhaustive = False
+        det.__post_init__()
+        rc = certify(det, matcher, scorer)
+        assert not rc.exhaustive and not rc.attack_search_exhaustive and rc.benign_search_exhaustive
+        assert any("still a valid lower bound" in n for n in rc.notes)
+
+    def test_confidence_is_not_exhaustiveness(self):
+        _, det, _, _ = self._lateral()
+        det.attack_exhaustive = False
+        det.__post_init__()
+        assert det.match_confidence == 1.0 and not det.exhaustive   # independent quantities
+
+
+def test_temporal_break_cost_fallback_is_reported():
+    from src.robustness.certify import _temporal_break_cost
+    roles = {"a": "workstation", "b": "server", "c": "server"}
+    events = [ev(float(t), "a", "b", "auth_remote") for t in range(10)] + \
+             [ev(100.0 + t, "b", "c", "auth_remote") for t in range(10)]
+    ix = _idx(events, roles)
+    pattern = Pattern("two_step", "attack", {"a": NodeSpec(), "b": NodeSpec(), "c": NodeSpec()},
+                      [EdgeSpec("a", "b", {"auth_remote"}, order=1), EdgeSpec("b", "c", {"auth_remote"}, order=2)])
+    m = PatternMatcher(ix).match(pattern, relax=False).embeddings[0]
+    info: dict = {}
+    assert _temporal_break_cost(PatternMatcher(ix), pattern, m, info=info) == 1
+    assert info["temporal_cost_fallbacks"] == 1

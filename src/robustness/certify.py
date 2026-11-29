@@ -64,6 +64,10 @@ class RobustnessCertificate:
     exhaustive: bool
     notes: List[str] = field(default_factory=list)
     deletion_lower_bound_fixed_novelty: float = 0.0   # conditional: assumes the novelty term is unchanged
+    # completeness, kept separate because the consequences differ (see certify()):
+    attack_search_exhaustive: bool = True    # all attack embeddings enumerated (else LB still valid, UB optimistic)
+    benign_search_exhaustive: bool = True    # all benign explanations found (else LB not guaranteed)
+    deletion_bound_exact: bool = True        # no loose fallback used inside the per-embedding break costs
     perturbation_model: str = DEFAULT_PERTURBATION_MODEL
 
     @property
@@ -153,7 +157,8 @@ def _order_feasible(pattern: Pattern, lists: Dict[int, List[float]]) -> bool:
     return False
 
 
-def _temporal_break_cost(matcher: PatternMatcher, pattern: Pattern, m: Embedding, max_events: int = 14) -> int:
+def _temporal_break_cost(matcher: PatternMatcher, pattern: Pattern, m: Embedding, max_events: int = 14,
+                         info: Optional[dict] = None) -> int:
     """Exact minimum number of deleted events that destroys every order-respecting selection
     (brute force for small evidence sets, else the trivially sound bound 1)."""
     lists = {}
@@ -162,7 +167,9 @@ def _temporal_break_cost(matcher: PatternMatcher, pattern: Pattern, m: Embedding
         lists[i] = [t for t, _, _ in evs]
     flat = [(i, t) for i, ts in lists.items() for t in ts]
     if len(flat) > max_events:
-        return 1  # sound fallback
+        if info is not None:
+            info["temporal_cost_fallbacks"] = info.get("temporal_cost_fallbacks", 0) + 1
+        return 1  # sound but loose: brute force over 2^n deletions is skipped above max_events
     for k in range(1, len(flat) + 1):
         for rem in itertools.combinations(range(len(flat)), k):
             rs = set(rem)
@@ -177,7 +184,7 @@ def _temporal_break_cost(matcher: PatternMatcher, pattern: Pattern, m: Embedding
     return INF if any(e.essential for e in pattern.edges) else len(flat)
 
 
-def _break_options(matcher: PatternMatcher, pattern: Pattern, m: Embedding, tag) -> list:
+def _break_options(matcher: PatternMatcher, pattern: Pattern, m: Embedding, tag, info: Optional[dict] = None) -> list:
     """Ways to break embedding m: (sound cost, key, description)."""
     opts = []
     for e in pattern.edges:
@@ -196,7 +203,7 @@ def _break_options(matcher: PatternMatcher, pattern: Pattern, m: Embedding, tag)
                 f"suppress '{'/'.join(sorted(e.types))}' events from {u} to all {mult} alternatives (>= {cost})")
         opts.append((cost, key, desc))
     if len({e.order for e in pattern.edges}) > 1:
-        c = _temporal_break_cost(matcher, pattern, m)
+        c = _temporal_break_cost(matcher, pattern, m, info=info)
         if c < INF:
             opts.append((c, ("temporal", tuple(sorted(m.mapping.items()))),
                          f"delete {c} event(s) so the steps no longer occur in causal order"))
@@ -221,12 +228,18 @@ def deletion_bounds(matcher: PatternMatcher, pattern: Pattern, needed_similarity
     cache: dict = {}
     info = {} if info is None else info
     info.setdefault("benign_exhaustive", True)
-    for idx, f in PatternMatcher.relaxation_variants(pattern):
+    info.setdefault("attack_exhaustive", True)
+    variants, dropped = PatternMatcher.relaxation_variants(pattern, with_truncation=True)
+    if dropped:
+        exhaustive = False
+        info["attack_exhaustive"] = False
+    for idx, f in variants:
         cov = sum(pattern.edges[i].weight for i in idx) / pattern.total_weight
         if cov * f < needed_similarity - 1e-12:
             continue
         sub, embs, exh = matcher.match_variant(pattern, idx, f)
         exhaustive &= exh
+        info["attack_exhaustive"] &= exh
         for m in embs:
             if m.score < needed_similarity - 1e-12:
                 continue
@@ -236,7 +249,7 @@ def deletion_bounds(matcher: PatternMatcher, pattern: Pattern, needed_similarity
                 info["benign_exhaustive"] &= b_exh
                 if m.score * max(0.0, 1 - scorer.lam * b) * mod < threshold:
                     continue
-            opts = _break_options(matcher, sub, m, (tuple(idx), f))
+            opts = _break_options(matcher, sub, m, (tuple(idx), f), info)
             if not opts:
                 return INF, INF, ["every step is essential: cannot evade by deletion; the adversary must "
                                   "change timing or tactic"], exhaustive
@@ -326,16 +339,20 @@ def certify(detection: Detection, matcher: PatternMatcher, scorer: ContrastiveSc
     #  * benign-side bounds: a complete benign search could explain an embedding away that we kept,
     #    so the deletion LB is no longer guaranteed. We say so instead of hiding it.
     benign_ok = detection.benign_exhaustive and info.get("benign_exhaustive", True)
-    if not detection.exhaustive:
-        exh = False
-        notes.append("detection search was bounded: " + "; ".join(detection.incomplete_reasons or ["unspecified"]))
-    if not exh and benign_ok:
+    attack_ok = detection.attack_exhaustive and info.get("attack_exhaustive", True)
+    fallbacks = info.get("temporal_cost_fallbacks", 0)
+    if detection.incomplete_reasons:
+        notes.append("detection search was bounded: " + "; ".join(detection.incomplete_reasons))
+    if not attack_ok:
         notes.append("attack-side enumeration was bounded; deletion LB is still a valid lower bound, "
                      "greedy UB may be optimistic")
     if not benign_ok:
-        exh = False
         notes.append("benign-template search was bounded; the deletion LB assumes the benign explanations "
                      "found are the best ones and is therefore not guaranteed")
+    if fallbacks:
+        notes.append(f"{fallbacks} embedding(s) had > 14 evidence events, so their temporal break cost used the "
+                     "loose bound 1 (sound, not tight)")
+    exh = attack_ok and benign_ok
     if lb == INF:
         notes.append(
             "No finite number of modeled event deletions can break this pattern under the "
@@ -363,4 +380,6 @@ def certify(detection: Detection, matcher: PatternMatcher, scorer: ContrastiveSc
         ins_plan = [f"complete '{bname}' around the attack hosts with ~{ins_ub} fabricated events"]
     novelty_safe = a * keep * scorer.alpha >= threshold
     return RobustnessCertificate(threshold, lb, ub, plan, ins_lb, ins_ub, ins_plan, max_exp, needed,
-                                 novelty_safe, monotone, exh, notes, lb_c)
+                                 novelty_safe, monotone, exh, notes, lb_c,
+                                 attack_search_exhaustive=attack_ok, benign_search_exhaustive=benign_ok,
+                                 deletion_bound_exact=fallbacks == 0)

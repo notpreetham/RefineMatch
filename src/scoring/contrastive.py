@@ -114,6 +114,14 @@ class Detection:
     benign_exhaustive: bool = True    # every benign-template search for this embedding was exact
     incomplete_reasons: List[str] = field(default_factory=list)
 
+    def __post_init__(self):
+        # ``exhaustive`` is the contrastive-scoring completeness (attack AND benign searches exact).
+        # Callers that only set the legacy flag get the conservative reading: the attack side is bounded.
+        if not self.exhaustive and self.attack_exhaustive and self.benign_exhaustive:
+            self.attack_exhaustive = False
+        if not (self.attack_exhaustive and self.benign_exhaustive):
+            self.exhaustive = False
+
     @property
     def nodes(self):
         return sorted(set(self.embedding.mapping.values()))
