@@ -1,0 +1,1373 @@
+{
+  "dataset": {
+    "name": "SYNTHETIC SAMPLE in LANL format (not real data)",
+    "auth_file": "/Users/saipranavvenkatesh/Documents/RefineMatch-main/data/sample_lanl/auth.txt",
+    "auth_bytes": 286310,
+    "redteam_file": "/Users/saipranavvenkatesh/Documents/RefineMatch-main/data/sample_lanl/redteam.txt",
+    "redteam_events": 12,
+    "is_real": false
+  },
+  "split": {
+    "method": "chronological",
+    "train_hours": [
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "test_hours": [
+      12,
+      13,
+      16,
+      19,
+      22,
+      24,
+      29,
+      62,
+      69,
+      103,
+      124,
+      159
+    ],
+    "red_team_hours": [
+      12,
+      13,
+      19,
+      24
+    ],
+    "benign_test_hours": [
+      16,
+      22,
+      29,
+      62,
+      69,
+      103,
+      124,
+      159
+    ],
+    "first_attack_hour": 12,
+    "window_seconds": 3600
+  },
+  "config": {
+    "seed": 0,
+    "threshold": 0.65,
+    "max_events_per_window": null,
+    "baseline_threshold_rule": "5% FPR on training hours (rules: natural threshold 1.0)",
+    "baseline_thresholds": {
+      "RefineMatch (full)": 0.65,
+      "- no benign contrast": 0.65,
+      "- no temporal order": 0.65,
+      "- no TCR novelty term": 0.65,
+      "- no individualization": 0.65,
+      "Threshold rules (Sigma-style)": 1.0,
+      "Per-host z-score": 0.3765263997418368,
+      "WL-histogram anomaly (UNICORN-style)": 1.1102230246251568e-16,
+      "TCR-histogram anomaly": 1.1102230246251568e-16
+    },
+    "default_role": "unknown",
+    "search_budget": 5000,
+    "max_individualizations": 3,
+    "max_branches": 64,
+    "max_embeddings": 16,
+    "git_commit": "52ca3b56013c2657f572590ec00dff76af4cd7f3",
+    "python": "3.13.13",
+    "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O"
+  },
+  "ingestion": {
+    "rows": 4939,
+    "kept": 2178,
+    "skipped_window": 2761,
+    "malformed": 0,
+    "unknown_host": 0,
+    "self_auth": 0,
+    "failure": 0,
+    "unsupported_type": 0,
+    "out_of_order": 0,
+    "seconds": 0.00494694709777832
+  },
+  "roles": {
+    "unknown": 50,
+    "dc": 1
+  },
+  "units": {
+    "window": "1 hour; positive iff >= 1 red-team event",
+    "host": "(hour, computer); positive iff red-team src/dst in that hour",
+    "episode": "maximal run of consecutive red-team hours"
+  },
+  "counts": {
+    "test_windows": 12,
+    "attack_windows": 4,
+    "test_events": 1199,
+    "episodes": 3,
+    "detections_full": 7
+  },
+  "detectors": {
+    "RefineMatch (full)": {
+      "threshold": 0.65,
+      "precision": 0.8,
+      "recall": 1.0,
+      "f1": 0.888888888888889,
+      "fpr": 0.125,
+      "tp": 4,
+      "fp": 1,
+      "fn": 0,
+      "tn": 7,
+      "auc": 0.890625,
+      "ap": 0.8041666666666667
+    },
+    "- no benign contrast": {
+      "threshold": 0.65,
+      "precision": 0.8,
+      "recall": 1.0,
+      "f1": 0.888888888888889,
+      "fpr": 0.125,
+      "tp": 4,
+      "fp": 1,
+      "fn": 0,
+      "tn": 7,
+      "auc": 0.890625,
+      "ap": 0.8041666666666667
+    },
+    "- no temporal order": {
+      "threshold": 0.65,
+      "precision": 0.8,
+      "recall": 1.0,
+      "f1": 0.888888888888889,
+      "fpr": 0.125,
+      "tp": 4,
+      "fp": 1,
+      "fn": 0,
+      "tn": 7,
+      "auc": 0.890625,
+      "ap": 0.8041666666666667
+    },
+    "- no TCR novelty term": {
+      "threshold": 0.65,
+      "precision": 0.8,
+      "recall": 1.0,
+      "f1": 0.888888888888889,
+      "fpr": 0.125,
+      "tp": 4,
+      "fp": 1,
+      "fn": 0,
+      "tn": 7,
+      "auc": 0.9375,
+      "ap": 1.0
+    },
+    "- no individualization": {
+      "threshold": 0.65,
+      "precision": 0.75,
+      "recall": 0.75,
+      "f1": 0.75,
+      "fpr": 0.125,
+      "tp": 3,
+      "fp": 1,
+      "fn": 1,
+      "tn": 7,
+      "auc": 0.859375,
+      "ap": 0.8041666666666667
+    },
+    "Threshold rules (Sigma-style)": {
+      "threshold": 1.0,
+      "precision": 0.8,
+      "recall": 1.0,
+      "f1": 0.888888888888889,
+      "fpr": 0.125,
+      "tp": 4,
+      "fp": 1,
+      "fn": 0,
+      "tn": 7,
+      "auc": 0.9375,
+      "ap": 1.0
+    },
+    "Per-host z-score": {
+      "threshold": 0.3765263997418368,
+      "precision": 0.5,
+      "recall": 0.25,
+      "f1": 0.3333333333333333,
+      "fpr": 0.125,
+      "tp": 1,
+      "fp": 1,
+      "fn": 3,
+      "tn": 7,
+      "auc": 0.8125,
+      "ap": 0.7095238095238094
+    },
+    "WL-histogram anomaly (UNICORN-style)": {
+      "threshold": 1.1102230246251568e-16,
+      "precision": 0.3333333333333333,
+      "recall": 1.0,
+      "f1": 0.5,
+      "fpr": 1.0,
+      "tp": 4,
+      "fp": 8,
+      "fn": 0,
+      "tn": 0,
+      "auc": 0.28125,
+      "ap": 0.2875
+    },
+    "TCR-histogram anomaly": {
+      "threshold": 1.1102230246251568e-16,
+      "precision": 0.3333333333333333,
+      "recall": 1.0,
+      "f1": 0.5,
+      "fpr": 1.0,
+      "tp": 4,
+      "fp": 8,
+      "fn": 0,
+      "tn": 0,
+      "auc": 0.375,
+      "ap": 0.3179563492063492
+    }
+  },
+  "host_level": {
+    "RefineMatch (full)": {
+      "precision": 0.43243243243243246,
+      "recall": 1.0,
+      "f1": 0.6037735849056604,
+      "tp": 16,
+      "fp": 21,
+      "fn": 0
+    },
+    "- no benign contrast": {
+      "precision": 0.43243243243243246,
+      "recall": 1.0,
+      "f1": 0.6037735849056604,
+      "tp": 16,
+      "fp": 21,
+      "fn": 0
+    },
+    "- no temporal order": {
+      "precision": 0.43243243243243246,
+      "recall": 1.0,
+      "f1": 0.6037735849056604,
+      "tp": 16,
+      "fp": 21,
+      "fn": 0
+    },
+    "- no TCR novelty term": {
+      "precision": 0.43243243243243246,
+      "recall": 1.0,
+      "f1": 0.6037735849056604,
+      "tp": 16,
+      "fp": 21,
+      "fn": 0
+    },
+    "- no individualization": {
+      "precision": 0.4117647058823529,
+      "recall": 0.4375,
+      "f1": 0.42424242424242425,
+      "tp": 7,
+      "fp": 10,
+      "fn": 9
+    }
+  },
+  "episode_level": {
+    "RefineMatch (full)": {
+      "episodes": 3,
+      "detected": 3,
+      "recall": 1.0,
+      "median_latency_s": 3121.0,
+      "max_latency_s": 3155.0
+    },
+    "- no benign contrast": {
+      "episodes": 3,
+      "detected": 3,
+      "recall": 1.0,
+      "median_latency_s": 3121.0,
+      "max_latency_s": 3155.0
+    },
+    "- no temporal order": {
+      "episodes": 3,
+      "detected": 3,
+      "recall": 1.0,
+      "median_latency_s": 3121.0,
+      "max_latency_s": 3155.0
+    },
+    "- no TCR novelty term": {
+      "episodes": 3,
+      "detected": 3,
+      "recall": 1.0,
+      "median_latency_s": 3121.0,
+      "max_latency_s": 3155.0
+    },
+    "- no individualization": {
+      "episodes": 3,
+      "detected": 3,
+      "recall": 1.0,
+      "median_latency_s": 3155.0,
+      "max_latency_s": 6721.0
+    },
+    "Threshold rules (Sigma-style)": {
+      "episodes": 3,
+      "detected": 3,
+      "recall": 1.0,
+      "median_latency_s": 3121.0,
+      "max_latency_s": 3155.0
+    },
+    "Per-host z-score": {
+      "episodes": 3,
+      "detected": 1,
+      "recall": 0.3333333333333333,
+      "median_latency_s": 6721.0,
+      "max_latency_s": 6721.0
+    },
+    "WL-histogram anomaly (UNICORN-style)": {
+      "episodes": 3,
+      "detected": 3,
+      "recall": 1.0,
+      "median_latency_s": 3121.0,
+      "max_latency_s": 3155.0
+    },
+    "TCR-histogram anomaly": {
+      "episodes": 3,
+      "detected": 3,
+      "recall": 1.0,
+      "median_latency_s": 3121.0,
+      "max_latency_s": 3155.0
+    }
+  },
+  "runtime": {
+    "RefineMatch (full)": {
+      "seconds_total": 0.04594799905316904,
+      "ms_per_window": 3.82899992109742,
+      "events_per_second": 26094.716303370882
+    },
+    "- no benign contrast": {
+      "seconds_total": 0.02344858302967623,
+      "ms_per_window": 1.9540485858063523,
+      "events_per_second": 51133.15369557985
+    },
+    "- no temporal order": {
+      "seconds_total": 0.04615358298178762,
+      "ms_per_window": 3.8461319151489683,
+      "events_per_second": 25978.481464226297
+    },
+    "- no TCR novelty term": {
+      "seconds_total": 0.04064787400420755,
+      "ms_per_window": 3.3873228336839625,
+      "events_per_second": 29497.23766305438
+    },
+    "- no individualization": {
+      "seconds_total": 0.033803039987105876,
+      "ms_per_window": 2.81691999892549,
+      "events_per_second": 35470.1825769918
+    },
+    "Threshold rules (Sigma-style)": {
+      "seconds_total": 0.00019074903684668243,
+      "ms_per_window": 0.015895753070556868,
+      "events_per_second": 6285746.024310023
+    },
+    "Per-host z-score": {
+      "seconds_total": 0.002117498981533572,
+      "ms_per_window": 0.176458248461131,
+      "events_per_second": 566234.0385786818
+    },
+    "WL-histogram anomaly (UNICORN-style)": {
+      "seconds_total": 0.0051267920061945915,
+      "ms_per_window": 0.4272326671828826,
+      "events_per_second": 233869.44478170254
+    },
+    "TCR-histogram anomaly": {
+      "seconds_total": 0.014240707008866593,
+      "ms_per_window": 1.1867255840722162,
+      "events_per_second": 84195.25794986688
+    },
+    "load_seconds": 0.00494694709777832,
+    "fit_seconds": 0.06576418876647949,
+    "wall_seconds": 0.31918883323669434
+  },
+  "memory": {
+    "peak_rss_mb_after_load": 58.834944,
+    "peak_rss_mb": 60.063744
+  },
+  "windows": [
+    {
+      "hour": 12,
+      "events": 165,
+      "raw_events": 165,
+      "attack": 1,
+      "redteam_events": 3,
+      "redteam_hosts": [
+        "SRV00",
+        "WS006",
+        "WS027",
+        "WS034"
+      ],
+      "scores": {
+        "RefineMatch (full)": 0.95,
+        "- no benign contrast": 0.95,
+        "- no temporal order": 0.95,
+        "- no TCR novelty term": 1.0,
+        "- no individualization": 0.555,
+        "Threshold rules (Sigma-style)": 1.0,
+        "Per-host z-score": 0.2550174336839981,
+        "WL-histogram anomaly (UNICORN-style)": 0.013712696059410612,
+        "TCR-histogram anomaly": 0.08840224428587462
+      },
+      "alert_hosts": {
+        "RefineMatch (full)": [
+          "HD01",
+          "SRV00",
+          "SRV01",
+          "WS003",
+          "WS004",
+          "WS006",
+          "WS026",
+          "WS027",
+          "WS034"
+        ],
+        "- no benign contrast": [
+          "HD01",
+          "SRV00",
+          "SRV01",
+          "WS003",
+          "WS004",
+          "WS006",
+          "WS026",
+          "WS027",
+          "WS034"
+        ],
+        "- no temporal order": [
+          "HD01",
+          "SRV00",
+          "SRV01",
+          "WS003",
+          "WS004",
+          "WS006",
+          "WS026",
+          "WS027",
+          "WS034"
+        ],
+        "- no TCR novelty term": [
+          "HD01",
+          "SRV00",
+          "SRV01",
+          "WS003",
+          "WS004",
+          "WS006",
+          "WS026",
+          "WS027",
+          "WS034"
+        ],
+        "- no individualization": []
+      },
+      "seconds": {
+        "RefineMatch (full)": 0.00880858299206011,
+        "- no benign contrast": 0.003962041984777898,
+        "- no temporal order": 0.008625624992419034,
+        "- no TCR novelty term": 0.007821832987247035,
+        "- no individualization": 0.005531417002202943,
+        "Threshold rules (Sigma-style)": 2.7667003450915217e-05,
+        "Per-host z-score": 0.00029537497903220356,
+        "WL-histogram anomaly (UNICORN-style)": 0.0007415000000037253,
+        "TCR-histogram anomaly": 0.0019390829838812351
+      }
+    },
+    {
+      "hour": 13,
+      "events": 192,
+      "raw_events": 192,
+      "attack": 1,
+      "redteam_events": 3,
+      "redteam_hosts": [
+        "SRV00",
+        "WS000",
+        "WS014",
+        "WS026"
+      ],
+      "scores": {
+        "RefineMatch (full)": 0.975,
+        "- no benign contrast": 0.975,
+        "- no temporal order": 0.975,
+        "- no TCR novelty term": 1.0,
+        "- no individualization": 0.975,
+        "Threshold rules (Sigma-style)": 1.0,
+        "Per-host z-score": 0.45051865738649277,
+        "WL-histogram anomaly (UNICORN-style)": 0.5068575312083003,
+        "TCR-histogram anomaly": 0.0977091437177966
+      },
+      "alert_hosts": {
+        "RefineMatch (full)": [
+          "ADM02",
+          "HD01",
+          "JUMP01",
+          "SRV00",
+          "SRV01",
+          "SRV02",
+          "WS000",
+          "WS014",
+          "WS015",
+          "WS020",
+          "WS025",
+          "WS026"
+        ],
+        "- no benign contrast": [
+          "ADM02",
+          "HD01",
+          "JUMP01",
+          "SRV00",
+          "SRV01",
+          "SRV02",
+          "WS000",
+          "WS014",
+          "WS015",
+          "WS020",
+          "WS025",
+          "WS026"
+        ],
+        "- no temporal order": [
+          "ADM02",
+          "HD01",
+          "JUMP01",
+          "SRV00",
+          "SRV01",
+          "SRV02",
+          "WS000",
+          "WS014",
+          "WS015",
+          "WS020",
+          "WS025",
+          "WS026"
+        ],
+        "- no TCR novelty term": [
+          "ADM02",
+          "HD01",
+          "JUMP01",
+          "SRV00",
+          "SRV01",
+          "SRV02",
+          "WS000",
+          "WS014",
+          "WS015",
+          "WS020",
+          "WS025",
+          "WS026"
+        ],
+        "- no individualization": [
+          "ADM02",
+          "JUMP01",
+          "SRV01",
+          "SRV02"
+        ]
+      },
+      "seconds": {
+        "RefineMatch (full)": 0.011128292011562735,
+        "- no benign contrast": 0.004138082993449643,
+        "- no temporal order": 0.010990207985742018,
+        "- no TCR novelty term": 0.010083291999762878,
+        "- no individualization": 0.004959874990163371,
+        "Threshold rules (Sigma-style)": 2.7375004719942808e-05,
+        "Per-host z-score": 0.00029379199258983135,
+        "WL-histogram anomaly (UNICORN-style)": 0.0007482919900212437,
+        "TCR-histogram anomaly": 0.002249832992674783
+      }
+    },
+    {
+      "hour": 16,
+      "events": 161,
+      "raw_events": 161,
+      "attack": 0,
+      "redteam_events": 0,
+      "redteam_hosts": [],
+      "scores": {
+        "RefineMatch (full)": 0.555,
+        "- no benign contrast": 0.555,
+        "- no temporal order": 0.555,
+        "- no TCR novelty term": 0.6,
+        "- no individualization": 0.555,
+        "Threshold rules (Sigma-style)": 0.0,
+        "Per-host z-score": 0.2550174336839981,
+        "WL-histogram anomaly (UNICORN-style)": 0.005939583838339368,
+        "TCR-histogram anomaly": 0.0583630252396905
+      },
+      "alert_hosts": {
+        "RefineMatch (full)": [],
+        "- no benign contrast": [],
+        "- no temporal order": [],
+        "- no TCR novelty term": [],
+        "- no individualization": []
+      },
+      "seconds": {
+        "RefineMatch (full)": 0.00347541700466536,
+        "- no benign contrast": 0.002472457999829203,
+        "- no temporal order": 0.003947707999031991,
+        "- no TCR novelty term": 0.0029100829851813614,
+        "- no individualization": 0.0037379580026026815,
+        "Threshold rules (Sigma-style)": 2.4125009076669812e-05,
+        "Per-host z-score": 0.0003175830061081797,
+        "WL-histogram anomaly (UNICORN-style)": 0.0007255410018842667,
+        "TCR-histogram anomaly": 0.002024332992732525
+      }
+    },
+    {
+      "hour": 19,
+      "events": 162,
+      "raw_events": 162,
+      "attack": 1,
+      "redteam_events": 3,
+      "redteam_hosts": [
+        "SRV01",
+        "WS008",
+        "WS013",
+        "WS031"
+      ],
+      "scores": {
+        "RefineMatch (full)": 0.95,
+        "- no benign contrast": 0.95,
+        "- no temporal order": 0.95,
+        "- no TCR novelty term": 1.0,
+        "- no individualization": 0.95,
+        "Threshold rules (Sigma-style)": 1.0,
+        "Per-host z-score": 0.2550174336839981,
+        "WL-histogram anomaly (UNICORN-style)": 0.010470353472711191,
+        "TCR-histogram anomaly": 0.07766330837880375
+      },
+      "alert_hosts": {
+        "RefineMatch (full)": [
+          "HD01",
+          "SRV01",
+          "WS001",
+          "WS008",
+          "WS013",
+          "WS031"
+        ],
+        "- no benign contrast": [
+          "HD01",
+          "SRV01",
+          "WS001",
+          "WS008",
+          "WS013",
+          "WS031"
+        ],
+        "- no temporal order": [
+          "HD01",
+          "SRV01",
+          "WS001",
+          "WS008",
+          "WS013",
+          "WS031"
+        ],
+        "- no TCR novelty term": [
+          "HD01",
+          "SRV01",
+          "WS001",
+          "WS008",
+          "WS013",
+          "WS031"
+        ],
+        "- no individualization": [
+          "HD01",
+          "WS001",
+          "WS008",
+          "WS013",
+          "WS031"
+        ]
+      },
+      "seconds": {
+        "RefineMatch (full)": 0.006778665992897004,
+        "- no benign contrast": 0.0035141659900546074,
+        "- no temporal order": 0.006991667003603652,
+        "- no TCR novelty term": 0.0069506249856203794,
+        "- no individualization": 0.005591958004515618,
+        "Threshold rules (Sigma-style)": 2.4582986952736974e-05,
+        "Per-host z-score": 0.0003096250002272427,
+        "WL-histogram anomaly (UNICORN-style)": 0.0007743329915683717,
+        "TCR-histogram anomaly": 0.0019931670103687793
+      }
+    },
+    {
+      "hour": 22,
+      "events": 160,
+      "raw_events": 160,
+      "attack": 0,
+      "redteam_events": 0,
+      "redteam_hosts": [],
+      "scores": {
+        "RefineMatch (full)": 0.555,
+        "- no benign contrast": 0.555,
+        "- no temporal order": 0.555,
+        "- no TCR novelty term": 0.6,
+        "- no individualization": 0.555,
+        "Threshold rules (Sigma-style)": 0.0,
+        "Per-host z-score": 0.2550174336839981,
+        "WL-histogram anomaly (UNICORN-style)": 0.008211461469281534,
+        "TCR-histogram anomaly": 0.0671271865723927
+      },
+      "alert_hosts": {
+        "RefineMatch (full)": [],
+        "- no benign contrast": [],
+        "- no temporal order": [],
+        "- no TCR novelty term": [],
+        "- no individualization": []
+      },
+      "seconds": {
+        "RefineMatch (full)": 0.0035920000227633864,
+        "- no benign contrast": 0.0024095000117085874,
+        "- no temporal order": 0.0034637500066310167,
+        "- no TCR novelty term": 0.002641457977006212,
+        "- no individualization": 0.003483000007690862,
+        "Threshold rules (Sigma-style)": 2.1750020096078515e-05,
+        "Per-host z-score": 0.0002915829827543348,
+        "WL-histogram anomaly (UNICORN-style)": 0.0006921669992152601,
+        "TCR-histogram anomaly": 0.001878208015114069
+      }
+    },
+    {
+      "hour": 24,
+      "events": 165,
+      "raw_events": 165,
+      "attack": 1,
+      "redteam_events": 3,
+      "redteam_hosts": [
+        "SRV01",
+        "WS015",
+        "WS024",
+        "WS027"
+      ],
+      "scores": {
+        "RefineMatch (full)": 0.95,
+        "- no benign contrast": 0.95,
+        "- no temporal order": 0.95,
+        "- no TCR novelty term": 1.0,
+        "- no individualization": 0.95,
+        "Threshold rules (Sigma-style)": 1.0,
+        "Per-host z-score": 0.2550174336839981,
+        "WL-histogram anomaly (UNICORN-style)": 0.037988923254510754,
+        "TCR-histogram anomaly": 0.09383954811665851
+      },
+      "alert_hosts": {
+        "RefineMatch (full)": [
+          "SRV01",
+          "WS015",
+          "WS024",
+          "WS027"
+        ],
+        "- no benign contrast": [
+          "SRV01",
+          "WS015",
+          "WS024",
+          "WS027"
+        ],
+        "- no temporal order": [
+          "SRV01",
+          "WS015",
+          "WS024",
+          "WS027"
+        ],
+        "- no TCR novelty term": [
+          "SRV01",
+          "WS015",
+          "WS024",
+          "WS027"
+        ],
+        "- no individualization": [
+          "SRV01",
+          "WS015",
+          "WS024",
+          "WS027"
+        ]
+      },
+      "seconds": {
+        "RefineMatch (full)": 0.005145083006937057,
+        "- no benign contrast": 0.003021792013896629,
+        "- no temporal order": 0.005171625001821667,
+        "- no TCR novelty term": 0.0042819590016733855,
+        "- no individualization": 0.004742958000861108,
+        "Threshold rules (Sigma-style)": 2.2833002731204033e-05,
+        "Per-host z-score": 0.00027562500326894224,
+        "WL-histogram anomaly (UNICORN-style)": 0.0006960000027902424,
+        "TCR-histogram anomaly": 0.0019084160157945007
+      }
+    },
+    {
+      "hour": 29,
+      "events": 194,
+      "raw_events": 194,
+      "attack": 0,
+      "redteam_events": 0,
+      "redteam_hosts": [],
+      "scores": {
+        "RefineMatch (full)": 0.975,
+        "- no benign contrast": 0.975,
+        "- no temporal order": 0.975,
+        "- no TCR novelty term": 1.0,
+        "- no individualization": 0.975,
+        "Threshold rules (Sigma-style)": 1.0,
+        "Per-host z-score": 0.40845399085922984,
+        "WL-histogram anomaly (UNICORN-style)": 0.5044020558115216,
+        "TCR-histogram anomaly": 0.07627237387164432
+      },
+      "alert_hosts": {
+        "RefineMatch (full)": [
+          "ADM01",
+          "HD01",
+          "JUMP01",
+          "SRV00",
+          "SRV02",
+          "WS038"
+        ],
+        "- no benign contrast": [
+          "ADM01",
+          "HD01",
+          "JUMP01",
+          "SRV00",
+          "SRV02",
+          "WS038"
+        ],
+        "- no temporal order": [
+          "ADM01",
+          "HD01",
+          "JUMP01",
+          "SRV00",
+          "SRV02",
+          "WS038"
+        ],
+        "- no TCR novelty term": [
+          "ADM01",
+          "HD01",
+          "JUMP01",
+          "SRV00",
+          "SRV02",
+          "WS038"
+        ],
+        "- no individualization": [
+          "ADM01",
+          "JUMP01",
+          "SRV00",
+          "SRV02"
+        ]
+      },
+      "seconds": {
+        "RefineMatch (full)": 0.0061102500185370445,
+        "- no benign contrast": 0.0031117500038817525,
+        "- no temporal order": 0.006161291996249929,
+        "- no TCR novelty term": 0.005202625005040318,
+        "- no individualization": 0.0049780409899540246,
+        "Threshold rules (Sigma-style)": 3.054100670851767e-05,
+        "Per-host z-score": 0.00032633301452733576,
+        "WL-histogram anomaly (UNICORN-style)": 0.0007242499850690365,
+        "TCR-histogram anomaly": 0.002222040988272056
+      }
+    },
+    {
+      "hour": 62,
+      "events": 0,
+      "raw_events": 0,
+      "attack": 0,
+      "redteam_events": 0,
+      "redteam_hosts": [],
+      "scores": {
+        "RefineMatch (full)": 0.0,
+        "- no benign contrast": 0.0,
+        "- no temporal order": 0.0,
+        "- no TCR novelty term": 0.0,
+        "- no individualization": 0.0,
+        "Threshold rules (Sigma-style)": 0.0,
+        "Per-host z-score": 0.0,
+        "WL-histogram anomaly (UNICORN-style)": 1.0,
+        "TCR-histogram anomaly": 1.0
+      },
+      "alert_hosts": {
+        "RefineMatch (full)": [],
+        "- no benign contrast": [],
+        "- no temporal order": [],
+        "- no TCR novelty term": [],
+        "- no individualization": []
+      },
+      "seconds": {
+        "RefineMatch (full)": 0.00021570801618508995,
+        "- no benign contrast": 0.00016658299136906862,
+        "- no temporal order": 0.00016220900579355657,
+        "- no TCR novelty term": 0.0001516670163255185,
+        "- no individualization": 0.0001553750189486891,
+        "Threshold rules (Sigma-style)": 2.583983587101102e-06,
+        "Per-host z-score": 1.7909915186464787e-06,
+        "WL-histogram anomaly (UNICORN-style)": 5.250010872259736e-06,
+        "TCR-histogram anomaly": 5.209003575146198e-06
+      }
+    },
+    {
+      "hour": 69,
+      "events": 0,
+      "raw_events": 0,
+      "attack": 0,
+      "redteam_events": 0,
+      "redteam_hosts": [],
+      "scores": {
+        "RefineMatch (full)": 0.0,
+        "- no benign contrast": 0.0,
+        "- no temporal order": 0.0,
+        "- no TCR novelty term": 0.0,
+        "- no individualization": 0.0,
+        "Threshold rules (Sigma-style)": 0.0,
+        "Per-host z-score": 0.0,
+        "WL-histogram anomaly (UNICORN-style)": 1.0,
+        "TCR-histogram anomaly": 1.0
+      },
+      "alert_hosts": {
+        "RefineMatch (full)": [],
+        "- no benign contrast": [],
+        "- no temporal order": [],
+        "- no TCR novelty term": [],
+        "- no individualization": []
+      },
+      "seconds": {
+        "RefineMatch (full)": 0.00016062500071711838,
+        "- no benign contrast": 0.00015629202243871987,
+        "- no temporal order": 0.00015541701577603817,
+        "- no TCR novelty term": 0.00015070801600813866,
+        "- no individualization": 0.00015499998698942363,
+        "Threshold rules (Sigma-style)": 2.1249870769679546e-06,
+        "Per-host z-score": 1.3750104699283838e-06,
+        "WL-histogram anomaly (UNICORN-style)": 4.708999767899513e-06,
+        "TCR-histogram anomaly": 5.290989065542817e-06
+      }
+    },
+    {
+      "hour": 103,
+      "events": 0,
+      "raw_events": 0,
+      "attack": 0,
+      "redteam_events": 0,
+      "redteam_hosts": [],
+      "scores": {
+        "RefineMatch (full)": 0.0,
+        "- no benign contrast": 0.0,
+        "- no temporal order": 0.0,
+        "- no TCR novelty term": 0.0,
+        "- no individualization": 0.0,
+        "Threshold rules (Sigma-style)": 0.0,
+        "Per-host z-score": 0.0,
+        "WL-histogram anomaly (UNICORN-style)": 1.0,
+        "TCR-histogram anomaly": 1.0
+      },
+      "alert_hosts": {
+        "RefineMatch (full)": [],
+        "- no benign contrast": [],
+        "- no temporal order": [],
+        "- no TCR novelty term": [],
+        "- no individualization": []
+      },
+      "seconds": {
+        "RefineMatch (full)": 0.00020149999181739986,
+        "- no benign contrast": 0.0001846670056693256,
+        "- no temporal order": 0.00017316598678007722,
+        "- no TCR novelty term": 0.00015191599959507585,
+        "- no individualization": 0.0001532500027678907,
+        "Threshold rules (Sigma-style)": 2.582994056865573e-06,
+        "Per-host z-score": 1.7500133253633976e-06,
+        "WL-histogram anomaly (UNICORN-style)": 5.209003575146198e-06,
+        "TCR-histogram anomaly": 5.417008651420474e-06
+      }
+    },
+    {
+      "hour": 124,
+      "events": 0,
+      "raw_events": 0,
+      "attack": 0,
+      "redteam_events": 0,
+      "redteam_hosts": [],
+      "scores": {
+        "RefineMatch (full)": 0.0,
+        "- no benign contrast": 0.0,
+        "- no temporal order": 0.0,
+        "- no TCR novelty term": 0.0,
+        "- no individualization": 0.0,
+        "Threshold rules (Sigma-style)": 0.0,
+        "Per-host z-score": 0.0,
+        "WL-histogram anomaly (UNICORN-style)": 1.0,
+        "TCR-histogram anomaly": 1.0
+      },
+      "alert_hosts": {
+        "RefineMatch (full)": [],
+        "- no benign contrast": [],
+        "- no temporal order": [],
+        "- no TCR novelty term": [],
+        "- no individualization": []
+      },
+      "seconds": {
+        "RefineMatch (full)": 0.0001646659802645445,
+        "- no benign contrast": 0.0001532500027678907,
+        "- no temporal order": 0.00015170799451880157,
+        "- no TCR novelty term": 0.00014704102068208158,
+        "- no individualization": 0.0001589579915162176,
+        "Threshold rules (Sigma-style)": 2.2920139599591494e-06,
+        "Per-host z-score": 1.3750104699283838e-06,
+        "WL-histogram anomaly (UNICORN-style)": 4.875008016824722e-06,
+        "TCR-histogram anomaly": 4.875008016824722e-06
+      }
+    },
+    {
+      "hour": 159,
+      "events": 0,
+      "raw_events": 0,
+      "attack": 0,
+      "redteam_events": 0,
+      "redteam_hosts": [],
+      "scores": {
+        "RefineMatch (full)": 0.0,
+        "- no benign contrast": 0.0,
+        "- no temporal order": 0.0,
+        "- no TCR novelty term": 0.0,
+        "- no individualization": 0.0,
+        "Threshold rules (Sigma-style)": 0.0,
+        "Per-host z-score": 0.0,
+        "WL-histogram anomaly (UNICORN-style)": 1.0,
+        "TCR-histogram anomaly": 1.0
+      },
+      "alert_hosts": {
+        "RefineMatch (full)": [],
+        "- no benign contrast": [],
+        "- no temporal order": [],
+        "- no TCR novelty term": [],
+        "- no individualization": []
+      },
+      "seconds": {
+        "RefineMatch (full)": 0.00016720901476219296,
+        "- no benign contrast": 0.00015800000983290374,
+        "- no temporal order": 0.00015920799341984093,
+        "- no TCR novelty term": 0.00015466701006516814,
+        "- no individualization": 0.00015524998889304698,
+        "Threshold rules (Sigma-style)": 2.2910244297236204e-06,
+        "Per-host z-score": 1.2919772416353226e-06,
+        "WL-histogram anomaly (UNICORN-style)": 4.6660134103149176e-06,
+        "TCR-histogram anomaly": 4.8340007197111845e-06
+      }
+    }
+  ],
+  "detections": [
+    {
+      "hour": 12,
+      "window_is_attack": 1,
+      "pattern": "lateral_movement",
+      "tactic": "lateral-movement",
+      "nodes": [
+        "WS006",
+        "WS027",
+        "WS034"
+      ],
+      "mapping": {
+        "b": "WS027",
+        "a": "WS006",
+        "c": "WS034"
+      },
+      "roles": {
+        "WS006": "unknown",
+        "WS027": "unknown",
+        "WS034": "unknown"
+      },
+      "contrastive_score": 0.95,
+      "attack_similarity": 1.0,
+      "benign_similarity": 0.0,
+      "best_benign": null,
+      "novelty": 0.6666666666666667,
+      "temporal_score": 1.0,
+      "exhaustive": true,
+      "attack_exhaustive": true,
+      "benign_exhaustive": true,
+      "incomplete_reasons": [],
+      "evidence": [
+        {
+          "src": "WS006",
+          "dst": "WS027",
+          "type": "auth_remote",
+          "t": 43679.0,
+          "order": 1,
+          "pattern_edge": "a->b"
+        },
+        {
+          "src": "WS027",
+          "dst": "WS034",
+          "type": "auth_remote",
+          "t": 44233.0,
+          "order": 2,
+          "pattern_edge": "b->c"
+        }
+      ],
+      "hits_redteam_host": true
+    },
+    {
+      "hour": 13,
+      "window_is_attack": 1,
+      "pattern": "lateral_movement",
+      "tactic": "lateral-movement",
+      "nodes": [
+        "ADM02",
+        "JUMP01",
+        "SRV01"
+      ],
+      "mapping": {
+        "b": "JUMP01",
+        "a": "ADM02",
+        "c": "SRV01"
+      },
+      "roles": {
+        "ADM02": "unknown",
+        "JUMP01": "unknown",
+        "SRV01": "unknown"
+      },
+      "contrastive_score": 0.975,
+      "attack_similarity": 1.0,
+      "benign_similarity": 0.0,
+      "best_benign": null,
+      "novelty": 0.8333333333333334,
+      "temporal_score": 1.0,
+      "exhaustive": false,
+      "attack_exhaustive": false,
+      "benign_exhaustive": true,
+      "incomplete_reasons": [
+        "embedding list capped after deduplication"
+      ],
+      "evidence": [
+        {
+          "src": "ADM02",
+          "dst": "JUMP01",
+          "type": "auth_remote",
+          "t": 48137.0,
+          "order": 1,
+          "pattern_edge": "a->b"
+        },
+        {
+          "src": "JUMP01",
+          "dst": "SRV01",
+          "type": "auth_remote",
+          "t": 48566.0,
+          "order": 2,
+          "pattern_edge": "b->c"
+        }
+      ],
+      "hits_redteam_host": false
+    },
+    {
+      "hour": 13,
+      "window_is_attack": 1,
+      "pattern": "kerberoasting",
+      "tactic": "credential-access",
+      "nodes": [
+        "DC01",
+        "SRV02"
+      ],
+      "mapping": {
+        "d": "DC01",
+        "a": "SRV02"
+      },
+      "roles": {
+        "DC01": "dc",
+        "SRV02": "unknown"
+      },
+      "contrastive_score": 0.7200000000000001,
+      "attack_similarity": 0.8,
+      "benign_similarity": 0.0,
+      "best_benign": null,
+      "novelty": 0.33333333333333337,
+      "temporal_score": 1.0,
+      "exhaustive": true,
+      "attack_exhaustive": true,
+      "benign_exhaustive": true,
+      "incomplete_reasons": [],
+      "evidence": [
+        {
+          "src": "SRV02",
+          "dst": "DC01",
+          "type": "kerberos_tgs",
+          "t": 47463.0,
+          "order": 2,
+          "pattern_edge": "a->d"
+        }
+      ],
+      "hits_redteam_host": false
+    },
+    {
+      "hour": 19,
+      "window_is_attack": 1,
+      "pattern": "lateral_movement",
+      "tactic": "lateral-movement",
+      "nodes": [
+        "SRV01",
+        "WS008",
+        "WS031"
+      ],
+      "mapping": {
+        "b": "WS031",
+        "a": "WS008",
+        "c": "SRV01"
+      },
+      "roles": {
+        "SRV01": "unknown",
+        "WS008": "unknown",
+        "WS031": "unknown"
+      },
+      "contrastive_score": 0.95,
+      "attack_similarity": 1.0,
+      "benign_similarity": 0.0,
+      "best_benign": null,
+      "novelty": 0.6666666666666667,
+      "temporal_score": 1.0,
+      "exhaustive": true,
+      "attack_exhaustive": true,
+      "benign_exhaustive": true,
+      "incomplete_reasons": [],
+      "evidence": [
+        {
+          "src": "WS008",
+          "dst": "WS031",
+          "type": "auth_remote",
+          "t": 69268.0,
+          "order": 1,
+          "pattern_edge": "a->b"
+        },
+        {
+          "src": "WS031",
+          "dst": "SRV01",
+          "type": "auth_remote",
+          "t": 69439.0,
+          "order": 2,
+          "pattern_edge": "b->c"
+        }
+      ],
+      "hits_redteam_host": true
+    },
+    {
+      "hour": 24,
+      "window_is_attack": 1,
+      "pattern": "lateral_movement",
+      "tactic": "lateral-movement",
+      "nodes": [
+        "WS015",
+        "WS024",
+        "WS027"
+      ],
+      "mapping": {
+        "b": "WS027",
+        "a": "WS015",
+        "c": "WS024"
+      },
+      "roles": {
+        "WS015": "unknown",
+        "WS024": "unknown",
+        "WS027": "unknown"
+      },
+      "contrastive_score": 0.95,
+      "attack_similarity": 1.0,
+      "benign_similarity": 0.0,
+      "best_benign": null,
+      "novelty": 0.6666666666666667,
+      "temporal_score": 1.0,
+      "exhaustive": true,
+      "attack_exhaustive": true,
+      "benign_exhaustive": true,
+      "incomplete_reasons": [],
+      "evidence": [
+        {
+          "src": "WS015",
+          "dst": "WS027",
+          "type": "auth_remote",
+          "t": 87038.0,
+          "order": 1,
+          "pattern_edge": "a->b"
+        },
+        {
+          "src": "WS027",
+          "dst": "WS024",
+          "type": "auth_remote",
+          "t": 87275.0,
+          "order": 2,
+          "pattern_edge": "b->c"
+        }
+      ],
+      "hits_redteam_host": true
+    },
+    {
+      "hour": 29,
+      "window_is_attack": 0,
+      "pattern": "lateral_movement",
+      "tactic": "lateral-movement",
+      "nodes": [
+        "ADM01",
+        "JUMP01",
+        "SRV02"
+      ],
+      "mapping": {
+        "b": "JUMP01",
+        "a": "ADM01",
+        "c": "SRV02"
+      },
+      "roles": {
+        "ADM01": "unknown",
+        "JUMP01": "unknown",
+        "SRV02": "unknown"
+      },
+      "contrastive_score": 0.975,
+      "attack_similarity": 1.0,
+      "benign_similarity": 0.0,
+      "best_benign": null,
+      "novelty": 0.8333333333333334,
+      "temporal_score": 1.0,
+      "exhaustive": true,
+      "attack_exhaustive": true,
+      "benign_exhaustive": true,
+      "incomplete_reasons": [],
+      "evidence": [
+        {
+          "src": "ADM01",
+          "dst": "JUMP01",
+          "type": "auth_remote",
+          "t": 105785.0,
+          "order": 1,
+          "pattern_edge": "a->b"
+        },
+        {
+          "src": "JUMP01",
+          "dst": "SRV02",
+          "type": "auth_remote",
+          "t": 106316.0,
+          "order": 2,
+          "pattern_edge": "b->c"
+        }
+      ],
+      "hits_redteam_host": false
+    },
+    {
+      "hour": 29,
+      "window_is_attack": 0,
+      "pattern": "kerberoasting",
+      "tactic": "credential-access",
+      "nodes": [
+        "DC01",
+        "SRV00"
+      ],
+      "mapping": {
+        "d": "DC01",
+        "a": "SRV00"
+      },
+      "roles": {
+        "DC01": "dc",
+        "SRV00": "unknown"
+      },
+      "contrastive_score": 0.68,
+      "attack_similarity": 0.8,
+      "benign_similarity": 0.0,
+      "best_benign": null,
+      "novelty": 0.0,
+      "temporal_score": 1.0,
+      "exhaustive": true,
+      "attack_exhaustive": true,
+      "benign_exhaustive": true,
+      "incomplete_reasons": [],
+      "evidence": [
+        {
+          "src": "SRV00",
+          "dst": "DC01",
+          "type": "kerberos_tgs",
+          "t": 104837.0,
+          "order": 2,
+          "pattern_edge": "a->d"
+        }
+      ],
+      "hits_redteam_host": false
+    }
+  ]
+}

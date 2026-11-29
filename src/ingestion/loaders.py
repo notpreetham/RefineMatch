@@ -137,30 +137,78 @@ def _parse_auth_row(p: List[str], redteam: Optional[Set[Tuple[int, str, str]]] =
     return EventRecord(timestamp=_ts(int(t)), source=sc, destination=dc, event_type=etype, protocol=atype, label=label)
 
 
+LANL_AUTH_DROP_REASONS = ("malformed", "unknown_host", "self_auth", "failure", "unsupported_type", "out_of_order")
+
+
+def lanl_auth_drop_reason(p: List[str]) -> Optional[str]:
+    """Why an auth.txt row is not turned into an event (None = kept). Mirrors :func:`_parse_auth_row`."""
+    if len(p) < 9 or not p[0].strip().lstrip("-").isdigit():
+        return "malformed"
+    _t, _su, _du, sc, dc, atype, ltype, orient, ok = p[:9]
+    if not sc or not dc or sc == "?" or dc == "?":
+        return "unknown_host"          # endpoint identity missing: never guessed
+    if sc == dc:
+        return "self_auth"
+    if ok != "Success":
+        return "failure"
+    if not ((atype == "Kerberos" and orient in ("TGS", "TGT")) or
+            (ltype in ("Network", "RemoteInteractive", "NewCredentials") and orient == "LogOn")):
+        return "unsupported_type"
+    return None
+
+
 def stream_lanl_auth_windows(path: str, window: int = 3600, keep: Optional[Callable[[int], bool]] = None,
-                             redteam: Optional[Set[Tuple[int, str, str]]] = None, end: Optional[int] = None
+                             redteam: Optional[Set[Tuple[int, str, str]]] = None, end: Optional[int] = None,
+                             stats: Optional[Dict[str, int]] = None
                              ) -> Iterator[Tuple[int, List[EventRecord]]]:
     """Single pass over a (gzipped) LANL auth file yielding (window_index, events) per time window.
 
-    ``keep(window_index)`` selects which windows to materialise; rows of other windows are skipped
-    after reading only their timestamp, so a full 58-day pass stays I/O-bound."""
+    * ``keep(window_index)`` selects which windows to materialise; rows of other windows are skipped
+      after reading only their timestamp, so a full 58-day pass stays I/O-bound and memory is
+      bounded by one window.
+    * Malformed rows, rows with a missing endpoint ('?'), self-authentications, failures and
+      unsupported auth types are dropped and counted in ``stats`` (never guessed or repaired).
+    * The file is time-sorted; a row older than the current window is dropped as ``out_of_order``
+      so the output is deterministic.
+    * Red-team membership is stored only in ``EventRecord.label`` (ground truth), which no detection
+      component reads."""
+    st = stats if stats is not None else {}
+    for k in ("rows", "kept", "skipped_window") + LANL_AUTH_DROP_REASONS:
+        st.setdefault(k, 0)
     cur, buf = None, []
     with _open(path) as fh:
         for line in fh:
+            st["rows"] += 1
             comma = line.find(",")
-            t = int(line[:comma])
+            head = line[:comma].strip() if comma > 0 else ""
+            if not head.lstrip("-").isdigit():
+                st["malformed"] += 1
+                continue
+            t = int(head)
             if end is not None and t >= end:
                 break
             w = t // window
+            if cur is not None and w < cur:
+                st["out_of_order"] += 1
+                continue
             if w != cur:
                 if cur is not None and buf:
                     yield cur, buf
                 cur, buf = w, []
             if keep is not None and not keep(w):
+                st["skipped_window"] += 1
                 continue
-            e = _parse_auth_row(line.rstrip("\n").split(","), redteam)
-            if e is not None:
-                buf.append(e)
+            parts = line.rstrip("\r\n").split(",")
+            reason = lanl_auth_drop_reason(parts)
+            if reason is not None:
+                st[reason] += 1
+                continue
+            e = _parse_auth_row(parts, redteam)
+            if e is None:                 # defensive: keep the two parsers in sync
+                st["unsupported_type"] += 1
+                continue
+            st["kept"] += 1
+            buf.append(e)
     if cur is not None and buf:
         yield cur, buf
 
@@ -190,7 +238,7 @@ def load_lanl_redteam(path: str) -> Set[Tuple[int, str, str]]:
     with _open(path) as fh:
         for line in fh:
             p = line.strip().split(",")
-            if len(p) >= 4:
+            if len(p) >= 4 and p[0].isdigit() and p[2] and p[3]:
                 rt.add((int(p[0]), p[2], p[3]))
     return rt
 

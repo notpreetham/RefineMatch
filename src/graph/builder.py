@@ -16,12 +16,14 @@ SERVICE_ROLE = {"kerberos_tgt": "dc", "kerberos_tgs": "dc", "ldap": "dc", "dns":
 
 
 def infer_roles(events: List[EventRecord], known: Optional[Dict[str, str]] = None,
-                internal_prefixes: Tuple[str, ...] = ()) -> Dict[str, str]:
+                internal_prefixes: Tuple[str, ...] = (), default_role: str = "workstation") -> Dict[str, str]:
     """Assign a role to every node.
 
     ``known`` (an asset inventory / CMDB export) always wins. Otherwise roles are inferred from the
     services a node *answers* (destination of kerberos -> dc, dns -> dns, smb -> fileserver), from
-    being the target of many distinct clients (server), or default to workstation. Nodes that never
+    being the target of many distinct clients (server), or fall back to ``default_role``. Pass
+    ``default_role="unknown"`` for real data without an asset inventory, so that no specialised role
+    is asserted without evidence (the synthetic benchmark keeps "workstation"). Nodes that never
     initiate and are not internal-looking are external. Inference only depends on in-bound
     service usage, which an attacker cannot cheaply forge (see robustness.certify)."""
     known = known or {}
@@ -51,7 +53,7 @@ def infer_roles(events: List[EventRecord], known: Optional[Dict[str, str]] = Non
         elif len(in_clients.get(n, ())) >= 10 and initiates[n] < len(in_clients[n]):
             roles[n] = "server"
         else:
-            roles[n] = "workstation"
+            roles[n] = default_role
     return roles
 
 

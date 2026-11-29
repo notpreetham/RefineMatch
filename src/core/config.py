@@ -29,5 +29,6 @@ EVENT_TYPES = [
 ROLES = [
     "workstation", "admin_ws", "helpdesk", "server", "dc", "dns", "fileserver",
     "jumphost", "monitoring", "backup", "external", "saas",
+    "unknown",   # not enough evidence to infer a role (no asset inventory); treated as internal
 ]
 EXTERNAL_ROLES = {"external", "saas"}

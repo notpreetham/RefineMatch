@@ -46,8 +46,10 @@ class RefineMatch:
     def __init__(self, known_roles: Optional[Dict[str, str]] = None, library: Optional[Dict[str, Pattern]] = None,
                  threshold: float = DEFAULT_MATCH_THRESHOLD, lam: float = DEFAULT_BENIGN_LAMBDA,
                  alpha: float = DEFAULT_NOVELTY_ALPHA, use_benign: bool = True, use_temporal: bool = True,
-                 max_individualizations: int = DEFAULT_MAX_INDIVIDUALIZATIONS, use_novelty: bool = True):
+                 max_individualizations: int = DEFAULT_MAX_INDIVIDUALIZATIONS, use_novelty: bool = True,
+                 default_role: str = "workstation"):
         self.known_roles = known_roles or {}
+        self.default_role = default_role
         self.library = library or template_library()
         self.threshold = threshold
         self.use_temporal = use_temporal
@@ -62,7 +64,7 @@ class RefineMatch:
         return [p for p in self.library.values() if p.kind == "attack"]
 
     def roles_for(self, events: List[EventRecord]) -> Dict[str, str]:
-        return infer_roles(events, known=self.known_roles)
+        return infer_roles(events, known=self.known_roles, default_role=self.default_role)
 
     def fit_baseline(self, benign_windows: List[List[EventRecord]]) -> "RefineMatch":
         """Learn colour frequencies from historical traffic (no attack labels needed)."""

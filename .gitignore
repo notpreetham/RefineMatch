@@ -17,3 +17,7 @@ __pycache__/
 # Project specific data ignores (keep the folders, ignore the contents if they get too big)
 # data/raw/*
 # !data/raw/.gitkeep
+# Raw datasets are never committed (LANL auth.txt.gz is ~7 GB); generate the sample with
+#   python -m src.evaluation.lanl --make-sample data/sample_lanl
+data/
+*.txt.gz
