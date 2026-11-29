@@ -89,6 +89,7 @@ class MatchResult:
     edge_coverage: float = 0.0
     temporal_score: float = 0.0
     exhaustive: bool = True
+    incomplete_reasons: List[str] = field(default_factory=list)  # why exhaustive is False
     embeddings: List[Any] = field(default_factory=list)  # matching.matcher.Embedding objects, best first
     trace: List[Dict[str, Any]] = field(default_factory=list)
 

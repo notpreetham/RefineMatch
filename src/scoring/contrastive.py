@@ -110,6 +110,9 @@ class Detection:
     candidates_considered: int = 0
     trace: List[dict] = field(default_factory=list)
     related_nodes: set = field(default_factory=set)   # nodes of all embeddings scoring >= half the best
+    attack_exhaustive: bool = True    # attack-pattern search explored everything (no bound hit)
+    benign_exhaustive: bool = True    # every benign-template search for this embedding was exact
+    incomplete_reasons: List[str] = field(default_factory=list)
 
     @property
     def nodes(self):
@@ -167,8 +170,13 @@ class ContrastiveScorer:
                     break
         return cov / tot if tot else 0.0
 
-    def benign_similarity(self, matcher: PatternMatcher, attack: Pattern, emb: Embedding, cache: dict):
-        best, best_emb, best_name = 0.0, None, None
+    def benign_search(self, matcher: PatternMatcher, attack: Pattern, emb: Embedding, cache: dict):
+        """Best benign explanation of ``emb``: (similarity, embedding, template name, exhaustive).
+
+        ``exhaustive`` is False if any benign-template search consulted was bounded (pruned, capped
+        or periodicity-seeded): the reported benign similarity is then a lower bound on what an
+        unbounded search would find, so the contrastive score may be overstated."""
+        best, best_emb, best_name, exhaustive = 0.0, None, None, True
         nodes = set(emb.mapping.values())
         for bname in attack.benign_counterparts:
             b = self.lib.get(bname)
@@ -178,12 +186,18 @@ class ContrastiveScorer:
                 for u in nodes:
                     key = (bname, p, u)
                     if key not in cache:
-                        cache[key] = matcher.match(b, restrict={p: {u}}, with_trace=False).embeddings
-                    for be in cache[key]:
+                        r = matcher.match(b, restrict={p: {u}}, with_trace=False)
+                        cache[key] = (r.embeddings, r.exhaustive)
+                    embs, exh = cache[key]
+                    exhaustive &= exh
+                    for be in embs:
                         s = be.score * self.explain_fraction(matcher, attack, emb, b, be)
                         if s > best:
                             best, best_emb, best_name = s, be, bname
-        return best, best_emb, best_name
+        return best, best_emb, best_name, exhaustive
+
+    def benign_similarity(self, matcher: PatternMatcher, attack: Pattern, emb: Embedding, cache: dict):
+        return self.benign_search(matcher, attack, emb, cache)[:3]
 
     def score_pattern(self, matcher: PatternMatcher, attack: Pattern, levels=None, cache=None) -> Optional[Detection]:
         cache = {} if cache is None else cache
@@ -197,9 +211,9 @@ class ContrastiveScorer:
             if a_sim <= 0:
                 continue
             if self.use_benign:
-                b_sim, b_emb, b_name = self.benign_similarity(matcher, attack, emb, cache)
+                b_sim, b_emb, b_name, b_exh = self.benign_search(matcher, attack, emb, cache)
             else:
-                b_sim, b_emb, b_name = 0.0, None, None
+                b_sim, b_emb, b_name, b_exh = 0.0, None, None, True
             internal = [v for v in emb.mapping.values() if matcher.ix.roles.get(v) not in ("external", "saas")]
             nov = self.profile.novelty(levels, internal) if (self.profile and levels is not None) else 0.5
             mod = self.alpha + (1 - self.alpha) * nov
@@ -207,8 +221,13 @@ class ContrastiveScorer:
             sr = ScoreResult(structural_score=structural_score(attack, emb), temporal_score=emb.temporal_score,
                              frequency_score=nov, attack_similarity=a_sim, benign_similarity=b_sim,
                              contrastive_score=contrast, risk_level=risk_level(contrast), best_benign=b_name)
-            det = Detection(attack, emb, sr, b_emb, res.confidence, res.exhaustive,
-                            sum(len(e.mapping) for e in res.embeddings), res.trace)
+            reasons = list(res.incomplete_reasons)
+            if not b_exh:
+                reasons.append("benign-template search was bounded (benign similarity is a lower bound)")
+            det = Detection(attack, emb, sr, b_emb, res.confidence, res.exhaustive and b_exh,
+                            sum(len(e.mapping) for e in res.embeddings), res.trace,
+                            attack_exhaustive=res.exhaustive, benign_exhaustive=b_exh,
+                            incomplete_reasons=reasons)
             scored.append((contrast, emb))
             if best is None or contrast > best.score.contrastive_score:
                 best = det

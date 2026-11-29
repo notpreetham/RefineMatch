@@ -209,7 +209,8 @@ def _break_options(matcher: PatternMatcher, pattern: Pattern, m: Embedding, tag)
 
 
 def deletion_bounds(matcher: PatternMatcher, pattern: Pattern, needed_similarity: float,
-                    scorer: Optional[ContrastiveScorer] = None, mod: float = 1.0, threshold: float = 0.0):
+                    scorer: Optional[ContrastiveScorer] = None, mod: float = 1.0, threshold: float = 0.0,
+                    info: Optional[dict] = None):
     """Deletions needed so that no (relaxed) embedding keeps a contrastive score >= threshold.
 
     An embedding must be broken only if its similarity is >= ``needed_similarity`` (computed with the
@@ -218,6 +219,8 @@ def deletion_bounds(matcher: PatternMatcher, pattern: Pattern, needed_similarity
     Returns (sound lower bound, greedy upper bound, plan, exhaustive)."""
     options_per_emb, exhaustive = [], True
     cache: dict = {}
+    info = {} if info is None else info
+    info.setdefault("benign_exhaustive", True)
     for idx, f in PatternMatcher.relaxation_variants(pattern):
         cov = sum(pattern.edges[i].weight for i in idx) / pattern.total_weight
         if cov * f < needed_similarity - 1e-12:
@@ -228,7 +231,9 @@ def deletion_bounds(matcher: PatternMatcher, pattern: Pattern, needed_similarity
             if m.score < needed_similarity - 1e-12:
                 continue
             if scorer is not None and scorer.use_benign:
-                b, _, _ = scorer.benign_similarity(matcher, pattern, m, cache)
+                b, _, _, b_exh = scorer.benign_search(matcher, pattern, m, cache)
+                exhaustive &= b_exh
+                info["benign_exhaustive"] &= b_exh
                 if m.score * max(0.0, 1 - scorer.lam * b) * mod < threshold:
                     continue
             opts = _break_options(matcher, sub, m, (tuple(idx), f))
@@ -309,18 +314,28 @@ def certify(detection: Detection, matcher: PatternMatcher, scorer: ContrastiveSc
     mod_worst = scorer.alpha  # the adversary may also drive the novelty term to 0
     # Unconditional bound: an embedding keeps the alert alive whatever happens to novelty only if
     # score * keep * alpha >= threshold, so exactly those must be broken.
-    lb, ub, plan, exh = deletion_bounds(matcher, attack, threshold / (keep * mod_worst), scorer, mod_worst, threshold)
+    info: dict = {}
+    lb, ub, plan, exh = deletion_bounds(matcher, attack, threshold / (keep * mod_worst), scorer, mod_worst,
+                                        threshold, info)
     # Conditional bound (novelty held at its current value) -- reported separately, never as the radius.
-    lb_c, _, _, _ = deletion_bounds(matcher, attack, threshold / (keep * mod_now), scorer, mod_now, threshold)
-    # If the initial match() call was non-exhaustive (embedding cap or search budget hit),
-    # we cannot claim full enumeration here either, even if our own match_variant searches
-    # happened to be exhaustive.
+    lb_c, _, _, _ = deletion_bounds(matcher, attack, threshold / (keep * mod_now), scorer, mod_now, threshold, info)
+    # Exactness bookkeeping. Two different failure modes, with different consequences:
+    #  * attack-side bounds (pruned IR search, capped embeddings, seeded periodicity): unexplored
+    #    embeddings could only *raise* max-over-embeddings, so the deletion LB stays a valid lower
+    #    bound; only the greedy UB may be optimistic.
+    #  * benign-side bounds: a complete benign search could explain an embedding away that we kept,
+    #    so the deletion LB is no longer guaranteed. We say so instead of hiding it.
+    benign_ok = detection.benign_exhaustive and info.get("benign_exhaustive", True)
     if not detection.exhaustive:
         exh = False
-        notes.append("initial match() was non-exhaustive (embedding cap reached); "
-                      "deletion LB is still sound, but some embeddings may not have been evaluated")
-    if not exh:
-        notes.append("embedding enumeration hit its budget; deletion LB is still sound, UB may be optimistic")
+        notes.append("detection search was bounded: " + "; ".join(detection.incomplete_reasons or ["unspecified"]))
+    if not exh and benign_ok:
+        notes.append("attack-side enumeration was bounded; deletion LB is still a valid lower bound, "
+                     "greedy UB may be optimistic")
+    if not benign_ok:
+        exh = False
+        notes.append("benign-template search was bounded; the deletion LB assumes the benign explanations "
+                     "found are the best ones and is therefore not guaranteed")
     if lb == INF:
         notes.append(
             "No finite number of modeled event deletions can break this pattern under the "

@@ -48,6 +48,7 @@ class DetectionCertificate:
     benign_contrast: List[str]
     unexplained_evidence: List[str]
     robustness: Optional[dict] = None
+    incomplete_reasons: List[str] = field(default_factory=list)
     robustness_summary: str = ""
 
     def to_dict(self) -> dict:
@@ -120,7 +121,7 @@ def build_certificate(det: Detection, matcher: PatternMatcher, scorer: Contrasti
                     benign_similarity=s.benign_similarity, contrastive_score=s.contrastive_score,
                     risk_level=s.risk_level),
         refinement_trace=det.trace[:30], individualizations=sum(1 for t in det.trace if "individualize" in t),
-        exhaustive=det.exhaustive, benign_contrast=contrast, unexplained_evidence=missing,
+        exhaustive=det.exhaustive, incomplete_reasons=list(det.incomplete_reasons), benign_contrast=contrast, unexplained_evidence=missing,
         robustness=asdict(robustness) if robustness else None,
         robustness_summary=robustness.summary() if robustness else "")
 

@@ -159,7 +159,9 @@ def show_report(rep, key):
                         for p, v in sorted(cert.mapping.items()))
         facts = "".join(f'<div class="rm-note" style="margin-top:8px">{esc(f)}</div>' for f in cert.node_facts)
         contrast = "".join(f'<div class="rm-note" style="margin-top:8px">{esc(b)}</div>' for b in cert.benign_contrast)
-        html(card("Verification", f'{status}<div style="margin-top:10px">{hosts}</div>{facts}{contrast}',
+        bounded = "".join(f'<div class="rm-note" style="margin-top:8px;color:{C["warning"]}">Bounded: {esc(r)}</div>'
+                          for r in cert.incomplete_reasons)
+        html(card("Verification", f'{status}<div style="margin-top:10px">{hosts}</div>{facts}{contrast}{bounded}',
                   badge("exhaustive" if cert.exhaustive else "budget-limited", "teal" if cert.exhaustive else "warning"),
                   eyebrow="machine-checkable"))
         plan = "".join(f"<li>{esc(p)}</li>" for p in (rc.deletion_plan[:3] + rc.insertion_plan[:2]))
