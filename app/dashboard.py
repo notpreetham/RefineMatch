@@ -248,7 +248,11 @@ with tab2:
     if not os.path.exists(rp):
         html('<div class="rm-note">Run <code>python -m src.evaluation.experiments --out results</code> first.</div>')
     else:
-        R = json.load(open(jp)) if os.path.exists(jp) else {}
+        if os.path.exists(jp):
+            with open(jp, "r", encoding="utf-8") as fh:
+                R = json.load(fh)
+        else:
+            R = {}
         section("Evaluation", "synthetic enterprise benchmark")
         html('<div class="rm-note" style="margin-bottom:16px">All numbers come from the synthetic generator: they show '
              'that each mechanism works and matters (ablations), not real-world performance.</div>')
@@ -277,4 +281,5 @@ with tab2:
         if os.path.exists(fig("e4_robustness.png")):
             st.image(fig("e4_robustness.png"), use_container_width=True)
         with st.expander("Full experiment report (E1–E9)"):
-            st.markdown(open(rp).read())
+            with open(rp, "r", encoding="utf-8") as fh:
+                st.markdown(fh.read())

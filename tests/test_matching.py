@@ -59,8 +59,12 @@ def test_leaf_compression_counts_alternatives():
 def test_periodic_chain_survives_insertions():
     beacons = [60.0 * i for i in range(12)]
     noisy = sorted(beacons + [7.0, 95.0, 333.3, 401.0])
-    assert len(periodic_chain(beacons, 0.1)) == 12
-    assert len(periodic_chain(noisy, 0.1)) >= 12
+    chain_b, exh_b = periodic_chain(beacons, 0.1)
+    chain_n, exh_n = periodic_chain(noisy, 0.1)
+    assert len(chain_b) == 12
+    assert len(chain_n) >= 12
+    # Both are small enough to be exhaustive
+    assert exh_b and exh_n
 
 
 @pytest.mark.parametrize("kind", ATTACK_KINDS)
@@ -87,3 +91,49 @@ def test_role_inference_and_windows():
     roles = infer_roles(evs)
     assert roles["DC"] == "dc" and roles["w1"] == "workstation"
     assert sum(len(x[2]) for x in windows(evs, size=10)) == len(evs)
+
+
+def test_infer_roles_selects_highest_service_frequency():
+    evs = (
+        [ev(i, f"w{i % 6}", "H1", "kerberos_tgs") for i in range(20)]
+        + [ev(20 + i, f"w{i % 6}", "H1", "smb_file") for i in range(5)]
+        + [ev(30 + i, f"w{i % 6}", "H2", "kerberos_tgs") for i in range(5)]
+        + [ev(40 + i, f"w{i % 6}", "H2", "smb_file") for i in range(15)]
+        + [ev(60, "w0", "EXT1", "http")]
+    )
+    roles = infer_roles(evs, internal_prefixes=("w", "H"))
+    assert roles["H1"] == "dc"
+    assert roles["H2"] == "fileserver"
+    assert roles["EXT1"] == "external"
+
+
+def test_qualifying_events_min_bytes_with_min_count_gt_1():
+    p = Pattern(
+        "exfil_multi", "attack",
+        {"a": NodeSpec(), "b": NodeSpec(), "c": NodeSpec()},
+        [
+            EdgeSpec("a", "b", {"smb_file"}, order=1, min_count=2, min_bytes=1000),
+            EdgeSpec("b", "c", {"http_upload"}, order=2),
+        ],
+    )
+    # Only 1 large event and 2 small events: must not satisfy min_count=2 with min_bytes=1000
+    ix_insufficient = idx([
+        ev(1, "a", "b", "smb_file", nbytes=10),
+        ev(2, "a", "b", "smb_file", nbytes=20),
+        ev(10, "a", "b", "smb_file", nbytes=2000),
+        ev(15, "b", "c", "http_upload", nbytes=5000),
+    ])
+    assert PatternMatcher(ix_insufficient).qualifying_events("a", "b", p.edges[0]) is None
+
+    # 2 large events after b->c (t=15), plus 1 small event before b->c (t=1):
+    # the small event must not be returned or used to satisfy causal order (t=1 < t=15).
+    ix_noncausal = idx([
+        ev(1, "a", "b", "smb_file", nbytes=10),
+        ev(15, "b", "c", "http_upload", nbytes=5000),
+        ev(20, "a", "b", "smb_file", nbytes=2000),
+        ev(30, "a", "b", "smb_file", nbytes=3000),
+    ])
+    matcher = PatternMatcher(ix_noncausal)
+    q = matcher.qualifying_events("a", "b", p.edges[0])
+    assert q is not None and all(b >= 1000 for _, b, _ in q) and len(q) == 2
+    assert matcher.match(p, relax=False).temporal_score < 1.0

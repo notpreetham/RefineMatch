@@ -39,9 +39,13 @@ from typing import Dict, List, Optional, Tuple
 from src.core.config import DEFAULT_MATCH_THRESHOLD
 from src.matching.matcher import Embedding, PatternMatcher
 from src.matching.pattern import EdgeSpec, Pattern
-from src.scoring.contrastive import ContrastiveScorer, Detection
+from src.scoring.contrastive import ContrastiveScorer, Detection, resolve_attack_edge_weight
 
 INF = float("inf")
+DEFAULT_PERTURBATION_MODEL = (
+    "fixed-timestamp, fixed-role event deletion/insertion "
+    "(does not certify timestamp shifts, event reordering, max_span timing changes, or tactic substitution)"
+)
 
 
 @dataclass
@@ -60,10 +64,12 @@ class RobustnessCertificate:
     exhaustive: bool
     notes: List[str] = field(default_factory=list)
     deletion_lower_bound_fixed_novelty: float = 0.0   # conditional: assumes the novelty term is unchanged
+    perturbation_model: str = DEFAULT_PERTURBATION_MODEL
 
     @property
     def certified_radius(self) -> float:
-        """Minimum number of adversarial event edits guaranteed to be needed to evade."""
+        """Minimum number of modeled event deletions/insertions guaranteed to be needed to evade
+        under fixed timestamps and fixed roles (does not cover timing shifts or tactic substitution)."""
         return min(self.deletion_lower_bound, self.insertion_lower_bound)
 
     def summary(self) -> str:
@@ -73,6 +79,8 @@ class RobustnessCertificate:
              f"(deletion >= {f(self.deletion_lower_bound)}, insertion >= {f(self.insertion_lower_bound)})")
         if self.deletion_lower_bound_fixed_novelty > self.deletion_lower_bound:
             s += f"; {f(self.deletion_lower_bound_fixed_novelty)} deletions if the novelty term cannot be manipulated"
+        if self.deletion_lower_bound == INF or self.certified_radius == INF:
+            s += f" [scope: {self.perturbation_model}]"
         return s
 
 
@@ -181,7 +189,8 @@ def _break_options(matcher: PatternMatcher, pattern: Pattern, m: Embedding, tag)
         mult = m.alternatives.get(leaf, 1) if leaf else 1
         # every interchangeable alternative needs >= 1 deletion; the representative needs c
         cost = c + (mult - 1)
-        key = ("edge", u, v if mult == 1 else "*", tuple(sorted(e.types)))
+        key = ("edge", u, v if mult == 1 else "*", tuple(sorted(e.types)),
+               e.order, e.min_count, e.min_bytes)
         verb = "split large" if (e.essential and e.min_bytes > 0) else f"suppress {c}"
         desc = (f"{verb} '{'/'.join(sorted(e.types))}' event(s) {u}->{v} ({c} edits)" if mult == 1 else
                 f"suppress '{'/'.join(sorted(e.types))}' events from {u} to all {mult} alternatives (>= {cost})")
@@ -256,7 +265,6 @@ def max_benign_explanation(scorer: ContrastiveScorer, matcher: PatternMatcher, a
 
     An attack evidence event (u->v, tau) can only ever be explained by a benign edge spec whose
     source node accepts role(u), destination accepts role(v), and whose types include tau."""
-    wmap = {(e.src, e.dst): e.weight for e in attack.edges}
     best, best_b, missing = 0.0, None, []
     for bname in attack.benign_counterparts:
         b = scorer.lib.get(bname)
@@ -264,8 +272,9 @@ def max_benign_explanation(scorer: ContrastiveScorer, matcher: PatternMatcher, a
             continue
         tot = cov = 0.0
         miss = []
+        used_edges = set()
         for ev in emb.evidence:
-            w = wmap.get((ev.pattern_src, ev.pattern_dst), 1.0)
+            w = resolve_attack_edge_weight(attack.edges, ev, used_edges)
             tot += w
             ru = matcher.ix.roles.get(ev.source, "workstation")
             rv = matcher.ix.roles.get(ev.destination, "workstation")
@@ -303,8 +312,21 @@ def certify(detection: Detection, matcher: PatternMatcher, scorer: ContrastiveSc
     lb, ub, plan, exh = deletion_bounds(matcher, attack, threshold / (keep * mod_worst), scorer, mod_worst, threshold)
     # Conditional bound (novelty held at its current value) -- reported separately, never as the radius.
     lb_c, _, _, _ = deletion_bounds(matcher, attack, threshold / (keep * mod_now), scorer, mod_now, threshold)
+    # If the initial match() call was non-exhaustive (embedding cap or search budget hit),
+    # we cannot claim full enumeration here either, even if our own match_variant searches
+    # happened to be exhaustive.
+    if not detection.exhaustive:
+        exh = False
+        notes.append("initial match() was non-exhaustive (embedding cap reached); "
+                      "deletion LB is still sound, but some embeddings may not have been evaluated")
     if not exh:
         notes.append("embedding enumeration hit its budget; deletion LB is still sound, UB may be optimistic")
+    if lb == INF:
+        notes.append(
+            "No finite number of modeled event deletions can break this pattern under the "
+            "fixed-timestamp/fixed-role threat model; timing shifts, event reordering, max_span "
+            "changes, and tactic substitution are not modeled."
+        )
 
     # benign similarity needed so that a * (1 - lam b) * alpha < threshold (worst-case novelty)
     if a * mod_worst <= 0:

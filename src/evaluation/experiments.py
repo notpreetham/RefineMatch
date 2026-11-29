@@ -302,7 +302,7 @@ def run(out: str, quick: bool = False, seed: int = 0) -> dict:
 
     R["meta"] = {"quick": quick, "seed": seed, "seconds": time.time() - t_all, "test_windows": len(test),
                  "attack_windows": sum(y), "threshold_refinematch": THR}
-    with open(os.path.join(out, "results.json"), "w") as fh:
+    with open(os.path.join(out, "results.json"), "w", encoding="utf-8") as fh:
         json.dump(R, fh, indent=2, default=lambda o: None if o != o else str(o))
     _figures(R, os.path.join(out, "figures"))
     _report(R, os.path.join(out, "report.md"))
@@ -499,7 +499,7 @@ def _report(R, path):
     for dpt, v in R["E9_individualization"].items():
         L.append(f"| {dpt} | {_fmt(v['score'])} | {v['lateral_exhaustive']} | {_fmt(v['lateral_confidence'])} | {_fmt(v['seconds'], 3)} |")
     L += ["", f"_Total runtime {R['meta']['seconds']:.0f}s._", ""]
-    with open(path, "w") as fh:
+    with open(path, "w", encoding="utf-8") as fh:
         fh.write("\n".join(L))
 
 

@@ -39,12 +39,13 @@ def infer_roles(events: List[EventRecord], known: Optional[Dict[str, str]] = Non
             roles[n] = known[n]
             continue
         svc = served.get(n, Counter())
-        best = None
+        best_role, best_count = None, 0
         for etype, role in SERVICE_ROLE.items():
-            if svc.get(etype, 0) >= 5:
-                best = role if best is None or svc[etype] > svc.get(best, 0) else best
-        if best:
-            roles[n] = best
+            cnt = svc.get(etype, 0)
+            if cnt >= 5 and cnt > best_count:
+                best_role, best_count = role, cnt
+        if best_role:
+            roles[n] = best_role
         elif initiates[n] == 0 and internal_prefixes and not n.startswith(internal_prefixes):
             roles[n] = "external"
         elif len(in_clients.get(n, ())) >= 10 and initiates[n] < len(in_clients[n]):

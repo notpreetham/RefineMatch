@@ -17,14 +17,14 @@ from __future__ import annotations
 
 from collections import Counter
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Set, Tuple
 
 from src.core.config import (DEFAULT_BENIGN_LAMBDA, DEFAULT_MULTIPLICITY, DEFAULT_NOVELTY_ALPHA, DEFAULT_TCR_DEPTH,
                              RISK_LEVELS)
 from src.core.models import EvidenceEdge, ScoreResult, TemporalGraph, make_event as _ev
 from src.graph.builder import GraphIndex
 from src.matching.matcher import Embedding, PatternMatcher
-from src.matching.pattern import Pattern
+from src.matching.pattern import EdgeSpec, Pattern
 from src.refinement.kernel import color_histogram, containment
 from src.refinement.temporal import temporal_color_refinement
 
@@ -121,6 +121,22 @@ class Detection:
         return (min(ts), max(ts)) if ts else (None, None)
 
 
+def resolve_attack_edge_weight(edges: List[EdgeSpec], ev: EvidenceEdge, used: Set[int]) -> float:
+    """Resolve the weight of the pattern edge corresponding to ``ev`` without collapsing parallel edges."""
+    for match_order in (True, False):
+        for allow_reused in (False, True):
+            for i, e in enumerate(edges):
+                if not allow_reused and i in used:
+                    continue
+                if e.src != ev.pattern_src or e.dst != ev.pattern_dst or ev.event_type not in e.types:
+                    continue
+                if match_order and e.order != ev.order:
+                    continue
+                used.add(i)
+                return e.weight
+    return 1.0
+
+
 class ContrastiveScorer:
     def __init__(self, library: Dict[str, Pattern], profile: Optional[BenignProfile] = None,
                  lam: float = DEFAULT_BENIGN_LAMBDA, alpha: float = DEFAULT_NOVELTY_ALPHA, use_benign: bool = True):
@@ -133,9 +149,9 @@ class ContrastiveScorer:
     def explain_fraction(self, matcher: PatternMatcher, attack: Pattern, emb: Embedding,
                          benign: Pattern, bemb: Embedding) -> float:
         tot, cov = 0.0, 0.0
-        wmap = {(e.src, e.dst): e.weight for e in attack.edges}
+        used_edges: Set[int] = set()
         for ev in emb.evidence:
-            w = wmap.get((ev.pattern_src, ev.pattern_dst), 1.0)
+            w = resolve_attack_edge_weight(attack.edges, ev, used_edges)
             tot += w
             for be in benign.edges:
                 if be.src not in bemb.mapping or bemb.mapping[be.src] != ev.source or ev.event_type not in be.types:

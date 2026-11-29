@@ -91,7 +91,13 @@ def build_certificate(det: Detection, matcher: PatternMatcher, scorer: Contrasti
             facts.append(f"{emb.alternatives[pn]} interchangeable hosts fit pattern node '{pn}'")
     evidence = []
     for ev in emb.evidence:
-        spec = next((e for e in p.edges if e.src == ev.pattern_src and e.dst == ev.pattern_dst and ev.event_type in e.types), None)
+        spec = next((e for e in p.edges
+                     if e.src == ev.pattern_src and e.dst == ev.pattern_dst
+                     and ev.event_type in e.types and e.order == ev.order), None)
+        if spec is None:
+            spec = next((e for e in p.edges
+                         if e.src == ev.pattern_src and e.dst == ev.pattern_dst
+                         and ev.event_type in e.types), None)
         q = matcher.qualifying_events(ev.source, ev.destination, spec) if spec else None
         d = asdict(ev)
         d["count"] = len(q) if q else 1
@@ -135,21 +141,38 @@ def verify_certificate(cert: DetectionCertificate, index: GraphIndex, pattern: P
             problems.append(f"host {v} not in window")
         elif not spec.accepts(role, lambda et, v=v: index.out_distinct(v, et)):
             problems.append(f"host {v} ({role}) violates constraints of node {pn}")
-    by_edge = {}
     for ev in cert.evidence:
-        by_edge.setdefault((ev["pattern_src"], ev["pattern_dst"]), []).append(ev)
         if m.get(ev["pattern_src"]) != ev["source"] or m.get(ev["pattern_dst"]) != ev["destination"]:
             problems.append(f"evidence {ev['source']}->{ev['destination']} inconsistent with mapping")
         real = index.events_between(ev["source"], ev["destination"], {ev["event_type"]})
         if not any(abs(t - ev["timestamp"]) < 1e-6 for t, _, _ in real):
             problems.append(f"evidence event {ev['source']}->{ev['destination']}@{ev['timestamp']} does not exist")
     matcher = PatternMatcher(index)
-    for e in pattern.edges:
-        if e.src in m and e.dst in m:
-            if (e.src, e.dst) not in by_edge:
-                problems.append(f"no evidence for pattern edge {e.src}->{e.dst}")
-            elif matcher.qualifying_events(m[e.src], m[e.dst], e) is None:
-                problems.append(f"edge {e.src}->{e.dst} does not meet count/bytes/periodicity constraints")
+    used_ev = set()
+    ordered_edges = sorted(
+        (e for e in pattern.edges if e.src in m and e.dst in m),
+        key=lambda e: (len(e.types), -e.min_bytes, -e.min_count),
+    )
+    for e in ordered_edges:
+        match_idx = next(
+            (i for i, ev in enumerate(cert.evidence)
+             if i not in used_ev
+             and ev["pattern_src"] == e.src
+             and ev["pattern_dst"] == e.dst
+             and ev["event_type"] in e.types
+             and ev.get("order") == e.order),
+            None,
+        )
+        if match_idx is None:
+            problems.append(f"no evidence for pattern edge {e.src}->{e.dst} ({'/'.join(sorted(e.types))}, order={e.order})")
+            continue
+        used_ev.add(match_idx)
+        ev = cert.evidence[match_idx]
+        q = matcher.qualifying_events(m[e.src], m[e.dst], e)
+        if q is None:
+            problems.append(f"edge {e.src}->{e.dst} does not meet count/bytes/periodicity constraints")
+        elif not any(abs(t - ev["timestamp"]) < 1e-6 and et == ev["event_type"] for t, _, et in q):
+            problems.append(f"evidence event for {e.src}->{e.dst} does not satisfy edge constraints")
     # causal order and span
     evs = sorted(cert.evidence, key=lambda x: x["order"])
     for a in evs:

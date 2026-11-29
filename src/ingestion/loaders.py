@@ -26,7 +26,7 @@ UPLOAD_BYTES = 5_000_000
 
 
 def _open(path: str):
-    return gzip.open(path, "rt") if path.endswith(".gz") else open(path, "r", newline="")
+    return gzip.open(path, "rt", encoding="utf-8") if path.endswith(".gz") else open(path, "r", encoding="utf-8", newline="")
 
 
 def _ts(seconds: float) -> datetime:
@@ -93,7 +93,7 @@ def _lanl_rows(path: str, start: Optional[int], end: Optional[int], max_rows: Op
         for i, line in enumerate(fh):
             if max_rows is not None and i >= max_rows:
                 break
-            parts = line.rstrip("\n").split(",")
+            parts = line.rstrip("\r\n").split(",")
             t = int(parts[0])
             if start is not None and t < start:
                 continue

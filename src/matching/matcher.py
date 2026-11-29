@@ -67,23 +67,86 @@ def _cv(times: List[float]) -> float:
     return math.sqrt(var) / m
 
 
-def periodic_chain(times: List[float], tol: float, max_events: int = 400) -> List[int]:
-    """Indices of the longest *periodic subsequence*: consecutive gaps within +-tol of a common period.
+def periodic_chain(times: List[float], tol: float, max_events: int = 400,
+                   _period_seed_window: int = 12, max_cands: int = 1500) -> Tuple[List[int], bool]:
+    """Indices of the longest *periodic subsequence* and an exhaustive flag.
 
     Unlike a coefficient-of-variation test on all events, this is monotone under insertion:
     padding a beacon channel with extra, off-schedule requests cannot destroy an existing periodic
-    subsequence, so periodicity becomes certifiable (see robustness.certify)."""
-    ts = sorted(times)[:max_events]
+    subsequence, so periodicity becomes certifiable (see robustness.certify).
+
+    Exhaustiveness semantics:
+        ``exhaustive=True`` is returned **if and only if** ``len(times) <= max_events`` AND every
+        pairwise positive gap ``ts[j] - ts[i]`` (``0 <= i < j < len(ts)``) was considered as a
+        candidate period within ``max_cands``.  When ``len(times) > max_events`` or the number of
+        distinct candidate periods exceeds ``max_cands``, period seeding falls back to a
+        deterministic stratified strategy across the start, middle, and end of ``ts`` (capped at
+        ``max_cands``) and returns ``exhaustive=False``.  In both modes, the longest-chain sweep
+        itself runs over *all* sorted timestamps.
+
+    Args:
+        times: Raw event timestamps (any order).
+        tol: Relative tolerance for gap comparison (e.g. 0.1 = ±10 %).
+        max_events: Maximum number of timestamps for which exhaustive O(n²) pairwise period
+            seeding is attempted.
+        _period_seed_window: Window size used at the start/end/middle anchors in bounded mode.
+        max_cands: Maximum number of distinct candidate periods to evaluate before falling back
+            to bounded seeding with ``exhaustive=False``.
+
+    Returns:
+        (chain_indices, exhaustive) where chain_indices are indices into the *sorted* timestamp
+        list and exhaustive is True iff all pairwise candidate periods were evaluated.
+    """
+    ts = sorted(times)
     n = len(ts)
     if n < 2:
-        return list(range(n))
-    cands = set()
-    for i in range(min(n, 12)):
-        for j in range(i + 1, min(n, i + 5)):
-            d = ts[j] - ts[i]
-            if d > 0:
-                cands.add(round(d, 3))
+        return list(range(n)), True
+
+    cands: Set[float] = set()
+    exhaustive = False
+
+    if n <= max_events:
+        # Attempt complete pairwise period seeding across the entire sorted timestamp list
+        # (start, middle, and end, regardless of interleaved noise).
+        budget_ok = True
+        for i in range(n):
+            for j in range(i + 1, n):
+                d = ts[j] - ts[i]
+                if d > 0:
+                    cands.add(round(d, 3))
+                    if len(cands) > max_cands:
+                        budget_ok = False
+                        break
+            if not budget_ok:
+                break
+        exhaustive = budget_ok
+
+    if not exhaustive:
+        # Bounded deterministic seeding: sample anchors across start, middle, and end of ts
+        # so periodic sequences anywhere in the list can still be discovered within budget.
+        cands.clear()
+        w = max(4, _period_seed_window)
+        anchors: Set[int] = set()
+        anchors.update(range(min(w, n)))
+        anchors.update(range(max(0, n - w), n))
+        # Stratified middle anchors
+        num_strata = 24
+        step = max(1, n // num_strata)
+        for base in range(0, n, step):
+            anchors.update(range(base, min(n, base + 4)))
+        lookahead = max(12, w)
+        for i in sorted(anchors):
+            for j in range(i + 1, min(n, i + lookahead)):
+                d = ts[j] - ts[i]
+                if d > 0:
+                    cands.add(round(d, 3))
+                    if len(cands) >= max_cands:
+                        break
+            if len(cands) >= max_cands:
+                break
+
     best: List[int] = [0]
+    # The chain sweep ALWAYS runs over ALL timestamps, regardless of seeding truncation.
     for P in sorted(cands):
         lo, hi = P * (1 - tol), P * (1 + tol)
         for s0 in range(n):
@@ -100,7 +163,7 @@ def periodic_chain(times: List[float], tol: float, max_events: int = 400) -> Lis
                 last = ts[k]
             if len(chain) > len(best):
                 best = chain
-    return best
+    return best, exhaustive
 
 
 class _Stats:
@@ -111,6 +174,7 @@ class _Stats:
         self.branches = 0
         self.individualizations = 0
         self.max_depth = 0
+        self.periodic_non_exhaustive = False
 
 
 class PatternMatcher:
@@ -124,26 +188,34 @@ class PatternMatcher:
         self.budget = budget
         self.use_temporal = use_temporal
         self._edge_cache: Dict[tuple, Optional[List[Tuple[float, int, str]]]] = {}
+        self._edge_exhaustive_cache: Dict[tuple, bool] = {}
 
     # ---------------------------------------------------------------- constraint checks
-    def qualifying_events(self, v: str, w: str, e: EdgeSpec) -> Optional[List[Tuple[float, int, str]]]:
+    def qualifying_events(self, v: str, w: str, e: EdgeSpec,
+                          stats: Optional[_Stats] = None) -> Optional[List[Tuple[float, int, str]]]:
         """Events v->w satisfying edge spec e, or None if the pair does not qualify."""
         key = (v, w, tuple(sorted(e.types)), e.min_count, e.min_bytes, e.periodic, e.max_cv)
         if key in self._edge_cache:
+            if not self._edge_exhaustive_cache.get(key, True) and stats is not None:
+                stats.periodic_non_exhaustive = True
             return self._edge_cache[key]
         evs = self.ix.events_between(v, w, e.types)
+        if e.min_bytes > 0:
+            evs = [x for x in evs if x[1] >= e.min_bytes]
         res = None
-        if len(evs) >= e.min_count and (e.min_bytes <= 0 or max(b for _, b, _ in evs) >= e.min_bytes):
-            if e.min_bytes > 0:
-                evs = [x for x in evs if x[1] >= e.min_bytes] if e.min_count <= 1 else evs
+        exh = True
+        if len(evs) >= e.min_count:
             if not e.periodic:
                 res = evs
             else:
-                chain = periodic_chain([t for t, _, _ in evs], e.max_cv)
+                chain, exh = periodic_chain([t for t, _, _ in evs], e.max_cv)
                 if len(chain) >= e.min_count:
                     srt = sorted(evs)
                     res = [srt[i] for i in chain]
         self._edge_cache[key] = res
+        self._edge_exhaustive_cache[key] = exh
+        if not exh and stats is not None:
+            stats.periodic_non_exhaustive = True
         return res
 
     def initial_candidates(self, pattern: Pattern, restrict: Optional[Dict[str, Set[str]]] = None) -> Dict[str, Set[str]]:
@@ -155,7 +227,7 @@ class PatternMatcher:
         return C
 
     def refine(self, pattern: Pattern, C: Dict[str, Set[str]], trace: Optional[list] = None,
-               edges: Optional[List[EdgeSpec]] = None) -> Optional[Dict[str, Set[str]]]:
+               edges: Optional[List[EdgeSpec]] = None, stats: Optional[_Stats] = None) -> Optional[Dict[str, Set[str]]]:
         edges = pattern.edges if edges is None else edges
         C = {p: set(s) for p, s in C.items()}
         changed, it = True, 0
@@ -166,7 +238,7 @@ class PatternMatcher:
                 newp = set()
                 for v in C[e.src]:
                     for w in self.ix.out_neighbors(v, e.types) & cq:
-                        if w != v and self.qualifying_events(v, w, e) is not None:
+                        if w != v and self.qualifying_events(v, w, e, stats=stats) is not None:
                             newp.add(v)
                             break
                 if len(newp) < len(C[e.src]):
@@ -178,7 +250,7 @@ class PatternMatcher:
                 newq = set()
                 for w in C[e.dst]:
                     for v in self.ix.in_neighbors(w, e.types) & cp:
-                        if w != v and self.qualifying_events(v, w, e) is not None:
+                        if w != v and self.qualifying_events(v, w, e, stats=stats) is not None:
                             newq.add(w)
                             break
                 if len(newq) < len(C[e.dst]):
@@ -200,10 +272,11 @@ class PatternMatcher:
         return C
 
     # ---------------------------------------------------------------- temporal verification
-    def verify_temporal(self, pattern: Pattern, mapping: Dict[str, str], edges_idx: List[int]):
+    def verify_temporal(self, pattern: Pattern, mapping: Dict[str, str], edges_idx: List[int],
+                        stats: Optional[_Stats] = None):
         """Choose one event per pattern edge respecting order and span. Returns (score, evidence)."""
         edges = [(i, pattern.edges[i]) for i in edges_idx]
-        lists = {i: self.qualifying_events(mapping[e.src], mapping[e.dst], e) for i, e in edges}
+        lists = {i: self.qualifying_events(mapping[e.src], mapping[e.dst], e, stats=stats) for i, e in edges}
         if any(v is None for v in lists.values()):
             return 0.0, []
         total_w = sum(e.weight for _, e in edges) or 1.0
@@ -216,7 +289,7 @@ class PatternMatcher:
             groups.setdefault(e.order, []).append((i, e))
         orders = sorted(groups)
         first = groups[orders[0]]
-        starts = sorted({t for i, _ in first for t, _, _ in lists[i]})[:64]
+        starts = sorted({t for i, _ in first for t, _, _ in lists[i]})
         best = (-1.0, float("inf"), [])
         for s in starts:
             prev, inclusive = s, True   # first order group may start exactly at s
@@ -250,7 +323,7 @@ class PatternMatcher:
         if stats.nodes > stats.budget:
             stats.truncated += 1
             return
-        C = self.refine(pattern, C, trace if depth == 0 else None, edges)
+        C = self.refine(pattern, C, trace if depth == 0 else None, edges, stats=stats)
         if C is None:
             return
         open_nodes = [p for p, s in C.items() if len(s) > 1]
@@ -260,7 +333,7 @@ class PatternMatcher:
             if key in seen:
                 return
             seen.add(key)
-            ts, ev = self.verify_temporal(pattern, mapping, edges_idx)
+            ts, ev = self.verify_temporal(pattern, mapping, edges_idx, stats=stats)
             found.append(Embedding(mapping, ev, coverage, ts, relax, tuple(edges_idx)))
             return
         deg = {p: sum(1 for e in edges if p in (e.src, e.dst)) for p in C}
@@ -283,7 +356,7 @@ class PatternMatcher:
                 best_v, best_s = mapping[p], -1.0
                 for v in cands[: self.max_branches]:
                     mapping[p] = v
-                    sc, _ = self.verify_temporal(pattern, mapping, edges_idx)
+                    sc, _ = self.verify_temporal(pattern, mapping, edges_idx, stats=stats)
                     if sc > best_s:
                         best_v, best_s = v, sc
                     if sc >= 1.0:
@@ -294,7 +367,7 @@ class PatternMatcher:
             if key in seen:
                 return
             seen.add(key)
-            ts, ev = self.verify_temporal(pattern, mapping, edges_idx)
+            ts, ev = self.verify_temporal(pattern, mapping, edges_idx, stats=stats)
             found.append(Embedding(mapping, ev, coverage, ts, relax, tuple(edges_idx), alts))
             return
         # individualise the most constrained node (smallest candidate set, then highest pattern degree)
@@ -353,7 +426,8 @@ class PatternMatcher:
         """Embeddings of one relaxation variant (used by the robustness certificate)."""
         stats = _Stats(self.budget)
         found = self._run(pattern, list(edges_idx), relax, None, None, stats)
-        return self.subpattern(pattern, edges_idx, relax), found, stats.truncated == 0
+        return (self.subpattern(pattern, edges_idx, relax), found,
+                stats.truncated == 0 and not stats.periodic_non_exhaustive)
 
     def _run(self, pattern, edges_idx, relax, restrict, trace, stats):
         sub = self.subpattern(pattern, edges_idx, relax)
@@ -392,9 +466,20 @@ class PatternMatcher:
                 continue
             seen.add(k)
             uniq.append(f)
+        # Truncate to max_emb *after* deduplication.  If we discard any unique embedding the
+        # search result is no longer exhaustive: downstream robustness certificates must not
+        # claim they have enumerated all embeddings.
+        emb_truncated = len(uniq) > self.max_emb
         uniq = uniq[: self.max_emb]
-        exhaustive = stats.truncated == 0
-        confidence = 1.0 if exhaustive else max(0.1, 1.0 - stats.truncated / max(1, stats.branches + stats.truncated))
+        exhaustive = stats.truncated == 0 and not emb_truncated and not stats.periodic_non_exhaustive
+        if exhaustive:
+            confidence = 1.0
+        elif stats.truncated == 0 and (emb_truncated or stats.periodic_non_exhaustive):
+            # search was complete but enumeration or periodic seeding was bounded;
+            # confidence reflects that ranking is intact while exhaustiveness is False
+            confidence = max(0.5, self.max_emb / max(1, self.max_emb + 1)) if emb_truncated else 0.9
+        else:
+            confidence = max(0.1, 1.0 - stats.truncated / max(1, stats.branches + stats.truncated))
         if not uniq:
             return MatchResult(similarity=0.0, node_mapping={}, matched_nodes=[], unmatched_observed_nodes=[],
                                unmatched_reference_nodes=sorted(pattern.nodes), individualization_count=stats.individualizations,

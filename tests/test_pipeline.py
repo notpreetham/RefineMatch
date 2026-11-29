@@ -149,22 +149,30 @@ def test_llm_generator_validation_loop(setup):
     assert client.calls[0]["output_config"]["format"]["type"] == "json_schema"
 
 
+def _write_lines(path, text, crlf=False):
+    raw = text.replace("\r\n", "\n")
+    if crlf:
+        raw = raw.replace("\n", "\r\n")
+    path.write_bytes(raw.encode("utf-8"))
+
+
 def test_loaders(tmp_path):
     auth = tmp_path / "auth.txt"
-    auth.write_text("1,U1@D,U1@D,C1,C2,NTLM,Network,LogOn,Success\n"
-                    "2,U1@D,U1@D,C2,C3,Kerberos,Network,LogOn,Success\n"
-                    "3,U1@D,U1@D,C2,C9,Kerberos,Network,TGS,Success\n"
-                    "4,U1@D,U1@D,C2,C2,Kerberos,Network,LogOn,Success\n")
+    _write_lines(auth,
+                 "1,U1@D,U1@D,C1,C2,NTLM,Network,LogOn,Success\n"
+                 "2,U1@D,U1@D,C2,C3,Kerberos,Network,LogOn,Success\n"
+                 "3,U1@D,U1@D,C2,C9,Kerberos,Network,TGS,Success\n"
+                 "4,U1@D,U1@D,C2,C2,Kerberos,Network,LogOn,Success\n")
     rt = tmp_path / "redteam.txt"
-    rt.write_text("1,U1@D,C1,C2\n")
+    _write_lines(rt, "1,U1@D,C1,C2\n")
     evs = load_lanl_auth(str(auth), redteam=load_lanl_redteam(str(rt)))
     assert [e.event_type for e in evs] == ["auth_remote", "auth_remote", "kerberos_tgs"]
     assert evs[0].label == "attack:lateral_movement"
     flows = tmp_path / "flows.txt"
-    flows.write_text("5,1,C1,N1,C7,443,6,10,90000000\n6,1,C1,N2,C8,53,17,1,80\n")
+    _write_lines(flows, "5,1,C1,N1,C7,443,6,10,90000000\n6,1,C1,N2,C8,53,17,1,80\n")
     assert [e.event_type for e in load_lanl_flows(str(flows))] == ["http_upload", "dns"]
     csvp = tmp_path / "conn.csv"
-    csvp.write_text("ts,src,dst,dport,bytes\n10,a,b,445,100\n")
+    _write_lines(csvp, "ts,src,dst,dport,bytes\n10,a,b,445,100\n")
     e = load_csv(str(csvp), {"timestamp": "ts", "source": "src", "destination": "dst", "destination_port": "dport",
                              "bytes": "bytes"})[0]
     assert e.event_type == "smb_file"
@@ -180,3 +188,99 @@ def test_lanl_hourly_stream(tmp_path):
     out = list(stream_lanl_auth_windows(str(auth), 3600, keep=lambda w: w != 1, redteam={(7300, "C3", "C4")}))
     assert [w for w, _ in out] == [0, 2]
     assert out[1][1][0].label == "attack:lateral_movement" and len(out[1][1]) == 1
+
+
+def test_loaders_crlf(tmp_path):
+    auth = tmp_path / "auth_crlf.txt"
+    _write_lines(auth,
+                 "1,U1@D,U1@D,C1,C2,NTLM,Network,LogOn,Success\n"
+                 "2,U1@D,U1@D,C2,C3,Kerberos,Network,LogOn,Success\n"
+                 "3,U1@D,U1@D,C2,C9,Kerberos,Network,TGS,Success\n"
+                 "4,U1@D,U1@D,C2,C2,Kerberos,Network,LogOn,Success\n", crlf=True)
+    rt = tmp_path / "redteam_crlf.txt"
+    _write_lines(rt, "1,U1@D,C1,C2\n", crlf=True)
+    evs = load_lanl_auth(str(auth), redteam=load_lanl_redteam(str(rt)))
+    assert [e.event_type for e in evs] == ["auth_remote", "auth_remote", "kerberos_tgs"]
+    assert evs[0].label == "attack:lateral_movement"
+    flows = tmp_path / "flows_crlf.txt"
+    _write_lines(flows, "5,1,C1,N1,C7,443,6,10,90000000\n6,1,C1,N2,C8,53,17,1,80\n", crlf=True)
+    assert [e.event_type for e in load_lanl_flows(str(flows))] == ["http_upload", "dns"]
+    csvp = tmp_path / "conn_crlf.csv"
+    _write_lines(csvp, "ts,src,dst,dport,bytes\n10,a,b,445,100\n", crlf=True)
+    e = load_csv(str(csvp), {"timestamp": "ts", "source": "src", "destination": "dst", "destination_port": "dport",
+                             "bytes": "bytes"})[0]
+    assert e.event_type == "smb_file"
+
+
+def test_report_utf8_roundtrip(tmp_path):
+    from src.evaluation.experiments import _report
+
+    cols = [f"recall:{k}" for k in ATTACK_KINDS] + [f"fpr:{k}" for k in HARD_NEGATIVE_KINDS] + ["fpr:plain_benign"]
+    R = {
+        "meta": {"seed": 0, "test_windows": 1, "attack_windows": 1, "threshold_refinematch": THR, "seconds": 1.0},
+        "E1_detection": {"RefineMatch (full)": {"auc": 1.0, "ap": 1.0, "precision": 1.0, "recall": 1.0,
+                                                "f1": 1.0, "fpr": 0.0, "ms_per_window": 1.0}},
+        "E2_per_scenario": {"RefineMatch (full)": {c: 1.0 for c in cols}},
+        "E3_stealth": {"0.0": {"RefineMatch (full)": 1.0}},
+        "E4_robustness": {
+            "certified_radius": {"lateral_movement": {"median": float("inf"), "min": float("inf"),
+                                                      "frac_infinite": 1.0, "median_fixed_novelty": float("inf")}},
+            "soundness_violations": 0, "soundness_checks": 1,
+            "empirical_detection_rate": {"delete": {"0": 1.0}},
+        },
+        "E5_streaming": {"refinement_update": {"incremental_tcr_us": 10.0, "recompute_static_wl_us": 100.0,
+                                               "speedup": 10.0, "events": 10},
+                         "events_per_second": 100.0, "match_checks": 1,
+                         "detection_latency_s": {"network_scan": 0.0}},
+        "E6_campaign": {"0.0": {"max_single_window_score": 1.0, "campaign_score": 1.0,
+                                "windows_alerting": 1, "tactics": ["discovery", "exfiltration"]}},
+        "E7_explanations": {"verified": 1, "certificates": 1, "tamper_detected": 1,
+                            "mean_evidence_events": 1.0, "examples": {}},
+        "E8_sharing": {"lateral_movement": {"recall_at_B": 1.0, "fpr_at_B": 0.0,
+                                            "privacy_all_ok": True, "signature_rejects_tampering": True}},
+        "E9_individualization": {"1": {"score": 1.0, "lateral_exhaustive": True,
+                                       "lateral_confidence": 1.0, "seconds": 0.01}},
+    }
+    rp = tmp_path / "report.md"
+    _report(R, str(rp))
+    text = rp.read_text(encoding="utf-8")
+    assert "∞" in text and "→" in text and "µs/event" in text and "×10" in text
+
+
+def test_certificate_distinguishes_parallel_edges():
+    from src.core.models import ScoreResult, make_event
+    from src.graph.builder import GraphIndex, build_temporal_graph
+    from src.matching.pattern import EdgeSpec, NodeSpec, Pattern
+    from src.scoring.contrastive import ContrastiveScorer, Detection
+
+    p = Pattern(
+        "parallel_test", "attack",
+        {"a": NodeSpec(internal=True), "d": NodeSpec(internal=True)},
+        [
+            EdgeSpec("a", "d", {"http"}, order=1, weight=1.0, essential=True),
+            EdgeSpec("a", "d", {"http"}, order=2, weight=1.0, essential=True),
+        ],
+    )
+    roles = {"WS1": "workstation", "SRV1": "server"}
+    evs = [make_event(10, "WS1", "SRV1", "http"), make_event(20, "WS1", "SRV1", "http")]
+    ix = GraphIndex(build_temporal_graph(evs, roles))
+    matcher = PatternMatcher(ix)
+    res = matcher.match(p, relax=False)
+    assert res.similarity == 1.0
+    sr = ScoreResult(1.0, 1.0, 0.5, 1.0, 0.0, 0.9, "critical")
+    det = Detection(p, res.embeddings[0], sr)
+    scorer = ContrastiveScorer({"parallel_test": p}, use_benign=False)
+
+    cert = build_certificate(det, matcher, scorer)
+    ok, problems = verify_certificate(cert, ix, p)
+    assert ok, problems
+
+    # Removing one parallel edge's evidence must fail verification
+    missing = build_certificate(det, matcher, scorer)
+    missing.evidence = missing.evidence[:1]
+    assert not verify_certificate(missing, ix, p)[0]
+
+    # Duplicating the first edge's evidence instead of providing the second order's must fail
+    dup = build_certificate(det, matcher, scorer)
+    dup.evidence[1] = dict(dup.evidence[0])
+    assert not verify_certificate(dup, ix, p)[0]
