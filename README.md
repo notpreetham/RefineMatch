@@ -3,10 +3,11 @@
 **Temporal-graph attack-pattern matching with benign-template contrast, verifiable detection
 certificates and bounded-threat-model robustness.**
 
-> **Status.** The core algorithm is frozen and tested (80 tests). It has been evaluated on a synthetic
-> enterprise benchmark. The real-world evaluation harness for the LANL red-team dataset is complete and
-> tested on a LANL-format synthetic sample. **Real LANL results are not yet available**: they will be
-> added here once the dataset run has been completed. No real-world performance claim is made before then.
+> **Status.** The core algorithm is tested (89 tests) and evaluated on a synthetic enterprise benchmark
+> and on the real LANL red-team dataset (full 30-day red-team period, unsubsampled). **On LANL the result
+> is negative:** RefineMatch ranks red-team hosts above chance (held-out host AUC 0.59) but below a simple
+> novel-edge rarity heuristic (0.83), and like most baselines it raises an alert in every hour. See
+> [LANL (real data)](#lanl-real-data).
 
 ## 1. Problem and motivation
 
@@ -96,7 +97,7 @@ on real data is exactly what the LANL evaluation is for.
 | Dataset | Status | Notes |
 |---|---|---|
 | Synthetic enterprise (`src/ingestion/synthetic.py`) | used for E1–E9 | 5 attack kinds and 6 hard-negative look-alikes; oracle host roles |
-| **LANL cyber1 auth + red team** (primary real dataset) | harness complete, **run pending** | `auth.txt.gz` (~7 GB) and `redteam.txt.gz`; request access at csr.lanl.gov/data/cyber1 |
+| **LANL cyber1 auth + red team** (primary real dataset) | **evaluated** (days 1–30, unsubsampled) | `auth.txt.gz` (~7 GB) and `redteam.txt.gz`; request access at csr.lanl.gov/data/cyber1 |
 | LANL-format synthetic sample | pipeline check only | `--make-sample`; always labelled synthetic |
 | Generic CSV (Zeek / CIC flows) | loader only | not evaluated |
 
@@ -162,10 +163,33 @@ Weak spots the synthetic experiments already show:
 * the novelty (TCR) term has no measurable effect on the synthetic benchmark.
 
 ### LANL (real data)
-**Pending.** Run `python -m src.evaluation.lanl --data ~/data/lanl --out results/lanl`. The report is
-written to `results/lanl/report.md` and appears in the dashboard's *Real-world evaluation* tab.
-`results/lanl_sample/` holds the pipeline check on the LANL-format synthetic sample. Those numbers are
-not real-world results.
+Full run: 24 unlabelled training hours before the first attack, then all 84 red-team hours plus 48 seeded
+attack-free hours, every hour unsubsampled (41.2 M test events). The auth-log profile adds benign access
+history (a logon seen before, or into a widely used server, is explained as benign) and a single-logon
+template `remote_logon_novel`. These were designed on hours < 100 only; hours ≥ 100 (77 red-team hours,
+24 episodes) are the **held-out** result. Full tables: `results/lanl/report.md`.
+
+| Held-out (hours ≥ 100) | Window FPR | Host AUC | Host AP | Host precision | Host recall |
+|---|---|---|---|---|---|
+| RefineMatch (full) | 1.00 | 0.592 | 0.0040 | 0.028 | 0.18 |
+| – no history contrast (≈ before the fix) | 1.00 | 0.514 | 0.0007 | 0.007 | 0.03 |
+| Novel-edge rarity heuristic | 1.00 | **0.832** | **0.0136** | 0.025 | **0.55** |
+| Per-host z-score | **0.15** | 0.527 | 0.0008 | 0.000 | 0.00 |
+
+What this shows, honestly:
+* **Hour-level alerting is not useful on LANL** for any method except the per-host z-score: some new,
+  unexplained logon occurs in every hour, so every hour alerts (window FPR 1.00).
+* **History contrast is the only component that matters on LANL.** It raises host AUC from 0.51 to 0.59
+  and host recall from 0.03 to 0.18. Removing benign templates, temporal order or individualization
+  changes nothing, because inferred roles are almost all `unknown` (13 servers, 10,118 unknown).
+* **A simpler method using the same signal is better.** The novel-edge rarity heuristic reaches host AUC
+  0.83. RefineMatch's top-k pattern alerts discard most of that ranking signal. We did not tune further,
+  since that would mean tuning on the held-out days.
+* Cost: about 25 s per hour of traffic (12 k events/s), 1.97 GB peak RSS, 14 h wall time for all methods.
+
+`results/lanl_quick_before_fix/` keeps the earlier subsampled run before history contrast was added.
+`results/lanl_sample/` is the pipeline check on the LANL-format synthetic sample; its numbers are not
+real-world results.
 
 ## 9. Installation and execution
 
@@ -174,7 +198,7 @@ Requires Python ≥ 3.10.
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-python -m pytest -q                                    # 80 tests, ~5 s
+python -m pytest -q                                    # 89 tests
 python -m src.evaluation.experiments --out results     # synthetic suite E1–E9, ~45 s
 ```
 
@@ -209,7 +233,7 @@ The dashboard has three tabs:
 
 ## 10. Known limitations
 
-1. **No real-world results yet.** Until the LANL run is done, all performance numbers are synthetic.
+1. **Negative real-world result.** On LANL, RefineMatch is beaten on host ranking by a simple rarity heuristic and alerts on every hour. Only one real dataset has been evaluated.
 2. **Robustness bounds** hold only for fixed-timestamp, fixed-role event deletion and insertion. They do
    not cover timing shifts, reordering, `max_span` changes or tactic substitution.
 3. **Bounded search.** The IR node budget (5000), individualization depth and branching, the embedding

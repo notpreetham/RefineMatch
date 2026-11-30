@@ -1,7 +1,6 @@
 # RefineMatch: Temporal Attack-Pattern Matching with Benign Contrast and Verifiable Evidence
 
-_Project report. Synthetic results are final for this version of the code; real-world (LANL) results are
-pending the dataset run and are marked as such. Citations should be checked against the original papers
+_Project report. Synthetic and real-world (LANL) results are both for this version of the code. Citations should be checked against the original papers
 before external submission._
 
 ## Abstract
@@ -22,8 +21,9 @@ false-positive rate from 0.00 to 0.74, and removing temporal order raises it to 
 in 60/60 cases and reject 60/60 tampered ones; the robustness bound had no violations in 141 adversarial
 trials. Incremental TCR updates are about ×136 faster than recomputing static WL. Because the generator and
 templates share design assumptions, these results show that the mechanisms work, not real-world performance.
-A chronological, label-blind evaluation on the LANL red-team dataset is implemented and verified on a
-LANL-format sample; its real-data results are pending.
+On the real LANL red-team dataset (chronological split, unsubsampled, held-out days), the result is
+negative. RefineMatch ranks red-team hosts above chance (host AUC 0.59, driven entirely by a label-free
+benign access history) but below a simple novel-edge rarity heuristic (0.83), and it alerts in every hour.
 
 ## 1. Problem statement
 
@@ -206,9 +206,51 @@ Other synthetic results:
 
 ### 8.2 LANL
 
-**Pending.** Real-data numbers will be inserted here from `results/lanl/report.md`. The
-LANL-format synthetic sample (`results/lanl_sample/`) only shows that the pipeline runs end to end.
-Its numbers are not results.
+**Protocol.** 24 unlabelled training hours (17–40), then 132 test hours (84 red-team hours in 29
+episodes, plus 48 seeded attack-free hours), every hour scored in full and then discarded (41.2 M test
+events; 625 M rows read). The threshold (0.65) and templates are frozen. Baselines are calibrated to 5% FPR
+on the training hours. Host-level metrics score every active (hour, computer) pair; red-team hosts are positives.
+
+**What changed after the first run.** A first, subsampled run alerted on every hour and found almost no
+red-team hosts (24 TP / 2,924 FP host-hours). Two causes: the lateral-movement shape occurs by chance
+thousands of times an hour, and with roles almost all `unknown` no benign template could explain it; and
+most red-team activity is a single logon, which the 2-hop template cannot match. The fix, designed only on
+hours < 100, adds (i) *benign access history*: explanation(u→v) = 1 if the logon was seen before, else
+log(1+clients(v))/log(1+C), learned without labels, updated online after each scored hour, and used as a
+benign similarity so certificates stay consistent; (ii) a single-logon template `remote_logon_novel`
+(T1021) that requires history; (iii) exact top-k search with alert-preserving pruning. All of this is an
+opt-in auth-log profile, so the synthetic results are unchanged.
+
+**Held-out result (hours ≥ 100: 117 hours, 77 red-team, 24 episodes).**
+
+| Method | Window AUC | Window FPR | Host AUC | Host AP | Host precision | Host recall |
+|---|---|---|---|---|---|---|
+| RefineMatch (full) | 0.530 | 1.00 | 0.592 | 0.0040 | 0.028 | 0.18 |
+| – no history contrast | 0.416 | 1.00 | 0.514 | 0.0007 | 0.007 | 0.03 |
+| – no benign templates | 0.530 | 1.00 | 0.592 | 0.0040 | 0.028 | 0.18 |
+| – no temporal order | 0.530 | 1.00 | 0.594 | 0.0041 | 0.028 | 0.18 |
+| – no TCR novelty term | 0.499 | 1.00 | 0.600 | 0.0046 | 0.028 | 0.20 |
+| – no individualization | 0.530 | 1.00 | 0.592 | 0.0040 | 0.028 | 0.18 |
+| Threshold rules (Sigma-style) | 0.500 | 1.00 | – | – | – | – |
+| Per-host z-score | 0.895 | 0.15 | 0.527 | 0.0008 | 0.000 | 0.00 |
+| WL-histogram anomaly (UNICORN-style) | 0.312 | 1.00 | – | – | – | – |
+| TCR-histogram anomaly | 0.467 | 1.00 | – | – | – | – |
+| Novel-edge rarity (heuristic) | 0.499 | 1.00 | **0.832** | **0.0136** | 0.025 | **0.55** |
+
+**Reading.**
+1. *Hour-level detection fails* for every method except the per-host z-score (FPR 0.15, recall 0.84);
+   an hour of enterprise logons almost always contains some new, unexplained logon. Episode recall 24/24
+   is therefore not informative.
+2. *History contrast is the only component with an effect on LANL* (host AUC 0.51 → 0.59, recall
+   0.03 → 0.18). The synthetic-benchmark components (benign templates, temporal order, individualization)
+   have no effect, because the roles they rely on cannot be inferred from LANL traffic. The TCR novelty
+   term slightly hurts window AUC and slightly helps host ranking.
+3. *A simple heuristic beats RefineMatch on the same signal* (host AUC 0.83 vs 0.59). RefineMatch emits
+   only the top-k pattern matches per hour, so most low-ranked red-team hosts get no score at all. We did
+   not adjust this after seeing the held-out numbers.
+4. *Cost.* About 25 s per hour (12 k events/s) for the full system, 1.97 GB peak RSS for all methods
+   together, 14 h wall time for the whole evaluation on a laptop.
+5. *Limitation of online history.* An attacker who reuses a logon is flagged only the first time.
 
 ## 9. Ablation study (synthetic)
 
@@ -220,13 +262,12 @@ Its numbers are not results.
 | individualization | 0.94 | 0.00 | recall drops to 0.88 on symmetric multi-host windows |
 | TCR novelty term | 1.00 | 0.00 | **no measurable effect on this benchmark**; its value is untested until real data |
 
-The same ablations are part of the LANL protocol. On LANL, benign contrast is expected to matter less,
-because inferred roles cannot activate role-specific benign templates. That expectation is a hypothesis to
-check, not a result.
+On LANL (§8.2) this was confirmed: role-based benign templates, temporal order and individualization
+have no measurable effect there, and only the benign access history matters.
 
 ## 10. Limitations
 
-1. No real-world results yet.
+1. The LANL result is negative: RefineMatch alerts on every hour and ranks red-team hosts worse than a simple rarity heuristic. Only one real dataset is evaluated.
 2. The synthetic generator and the templates share assumptions, so near-perfect synthetic scores are expected.
 3. Robustness bounds have a narrow threat model (no timing or tactic changes).
 4. Search is bounded. Limits are reported, not removed.

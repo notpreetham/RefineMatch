@@ -43,7 +43,7 @@ from src.scoring.contrastive import ContrastiveScorer, Detection, resolve_attack
 
 INF = float("inf")
 DEFAULT_PERTURBATION_MODEL = (
-    "fixed-timestamp, fixed-role event deletion/insertion "
+    "fixed-timestamp, fixed-role, fixed-access-history event deletion/insertion "
     "(does not certify timestamp shifts, event reordering, max_span timing changes, or tactic substitution)"
 )
 
@@ -243,7 +243,7 @@ def deletion_bounds(matcher: PatternMatcher, pattern: Pattern, needed_similarity
         for m in embs:
             if m.score < needed_similarity - 1e-12:
                 continue
-            if scorer is not None and scorer.use_benign:
+            if scorer is not None and scorer.contrast_enabled(pattern):
                 b, _, _, b_exh = scorer.benign_search(matcher, pattern, m, cache)
                 exhaustive &= b_exh
                 info["benign_exhaustive"] &= b_exh
@@ -366,6 +366,9 @@ def certify(detection: Detection, matcher: PatternMatcher, scorer: ContrastiveSc
     else:
         needed = max(0.0, (1 - threshold / (a * mod_worst)) / scorer.lam) if scorer.lam > 0 else INF
     max_exp, bname, missing = max_benign_explanation(scorer, matcher, attack, emb)
+    # The access history describes the past: insertions in this window cannot raise its explanation,
+    # which is already part of the (alerting, hence below-needed) benign similarity. Only benign
+    # templates can be completed by fabricated events, so only they enter the insertion bound.
     if not scorer.use_benign or needed == INF:
         ins_lb, ins_ub, ins_plan = INF, INF, ["benign contrast disabled: insertions cannot lower the score"]
     elif a * mod_worst < threshold:

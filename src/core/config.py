@@ -4,6 +4,11 @@ DEFAULT_MAX_REFINEMENT_ITERATIONS = 10
 DEFAULT_MAX_INDIVIDUALIZATIONS = 3          # max depth of individualization (branching) in the matcher
 DEFAULT_MAX_BRANCHES = 64                   # max candidates tried per individualization point
 DEFAULT_MAX_EMBEDDINGS = 16                 # embeddings kept per pattern (used by certificates)
+# History-contrasted patterns are searched on the window's logons that benign access history cannot
+# rule out; they report up to HISTORY_TOP_K detections per window (one per distinct evidence set) so
+# that hosts can be ranked, from at most HISTORY_MAX_EMBEDDINGS embeddings.
+HISTORY_TOP_K = 25
+HISTORY_MAX_EMBEDDINGS = 512
 DEFAULT_SEARCH_BUDGET = 5000                # max search nodes per pattern match
 DEFAULT_MATCH_THRESHOLD = 0.65              # alert threshold on the contrastive score (> single-step partial match)
 DEFAULT_AMBIGUITY_THRESHOLD = 0.5

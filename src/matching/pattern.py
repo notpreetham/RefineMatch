@@ -49,6 +49,9 @@ class EdgeSpec:
         self.periodic, self.essential = bool(self.periodic), bool(self.essential)
 
 
+HISTORY_MODES = ("none", "contrast", "required")
+
+
 @dataclass
 class Pattern:
     name: str
@@ -60,6 +63,12 @@ class Pattern:
     max_span: float = 3600.0
     description: str = ""
     benign_counterparts: List[str] = field(default_factory=list)
+    # How benign access history (src.scoring.history) contrasts this pattern:
+    #   "none"     -- not used;
+    #   "contrast" -- a history-explained logon counts as benign evidence (pattern still runs without history);
+    #   "required" -- as "contrast", and the pattern is only evaluated when a history has been learned
+    #                 (it is meaningless without one, e.g. "a logon not explained by history").
+    history: str = "none"
 
     def __post_init__(self):
         self.max_span = float(self.max_span)
@@ -75,6 +84,8 @@ class Pattern:
             errs.append(f"kind must be attack|benign, got {self.kind}")
         if not self.edges:
             errs.append("pattern has no edges")
+        if self.history not in HISTORY_MODES:
+            errs.append(f"history must be one of {'|'.join(HISTORY_MODES)}, got {self.history}")
         for n, spec in self.nodes.items():
             for r in (spec.roles or set()) | spec.not_roles:
                 if r not in ROLES:
@@ -136,7 +147,8 @@ class Pattern:
         return Pattern(name=d["name"], kind=d["kind"], nodes=nodes, edges=edges, tactic=d.get("tactic", ""),
                        techniques=list(d.get("techniques", [])), max_span=float(d.get("max_span", 3600)),
                        description=d.get("description", ""),
-                       benign_counterparts=list(d.get("benign_counterparts", [])))
+                       benign_counterparts=list(d.get("benign_counterparts", [])),
+                       history=d.get("history", "none"))
 
     @staticmethod
     def from_json(s: str) -> "Pattern":

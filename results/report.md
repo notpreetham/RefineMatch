@@ -7,15 +7,15 @@ Synthetic enterprise benchmark, seed 0, 148 test windows (60 with attacks). Refi
 | Detector | AUC | AP | Precision | Recall | F1 | FPR | ms/window |
 |---|---|---|---|---|---|---|---|
 | RefineMatch (full) | 1.000 | 1.000 | 1.00 | 1.00 | 1.00 | 0.00 | 13.4 |
-| - no benign contrast | 0.871 | 0.691 | 0.48 | 1.00 | 0.65 | 0.74 | 10.4 |
-| - no temporal order | 0.904 | 0.671 | 0.80 | 1.00 | 0.89 | 0.17 | 14.8 |
-| - no novelty term | 1.000 | 1.000 | 1.00 | 1.00 | 1.00 | 0.00 | 8.8 |
-| - no individualization | 0.940 | 0.937 | 1.00 | 0.88 | 0.94 | 0.00 | 13.6 |
+| - no benign contrast | 0.871 | 0.691 | 0.48 | 1.00 | 0.65 | 0.74 | 10.2 |
+| - no temporal order | 0.904 | 0.671 | 0.80 | 1.00 | 0.89 | 0.17 | 13.2 |
+| - no novelty term | 1.000 | 1.000 | 1.00 | 1.00 | 1.00 | 0.00 | 8.6 |
+| - no individualization | 0.940 | 0.937 | 1.00 | 0.88 | 0.94 | 0.00 | 12.5 |
 | WL-histogram anomaly (UNICORN-style) | 0.489 | 0.441 | 0.45 | 0.15 | 0.23 | 0.12 | 3.5 |
-| TCR-histogram anomaly | 0.479 | 0.433 | 0.41 | 0.12 | 0.18 | 0.11 | 10.9 |
-| Per-host z-score | 0.716 | 0.628 | 0.60 | 0.20 | 0.30 | 0.09 | 0.5 |
+| TCR-histogram anomaly | 0.479 | 0.433 | 0.41 | 0.12 | 0.18 | 0.11 | 10.8 |
+| Per-host z-score | 0.716 | 0.628 | 0.60 | 0.20 | 0.30 | 0.09 | 0.4 |
 | Threshold rules (Sigma-style) | 0.636 | 0.299 | 0.48 | 1.00 | 0.65 | 0.73 | 0.2 |
-| Host WL features + logistic regression (supervised) [uses labels] | 0.565 | 0.463 | 0.56 | 0.15 | 0.24 | 0.08 | 3.4 |
+| Host WL features + logistic regression (supervised) [uses labels] | 0.565 | 0.463 | 0.56 | 0.15 | 0.24 | 0.08 | 3.3 |
 
 ## E2 Per-scenario recall / look-alike false-positive rate
 
@@ -66,8 +66,8 @@ Empirical detection rate vs. perturbation budget:
 
 ## E5 Streaming
 
-- Keeping colours current: incremental TCR **17.0 µs/event** vs recomputing static WL 2313 µs/event (**×136**, over 800 events).
-- End-to-end streaming detector: 7584 events/s (67 triggered match checks).
+- Keeping colours current: incremental TCR **16.5 µs/event** vs recomputing static WL 2284 µs/event (**×138**, over 800 events).
+- End-to-end streaming detector: 7728 events/s (67 triggered match checks).
 - Detection latency after the last attack event: network_scan: 0s, kerberoasting: 36s, lateral_movement: 133s, exfiltration: 219s
 
 ## E6 Campaign stitching
@@ -96,7 +96,7 @@ ALERT lateral_movement [lateral-movement; T1021, T1550.002]  score=1.00 (critica
   unexplained: WS024(workstation)->WS034(workstation) 'auth_remote' cannot match any edge of admin_jump
   unexplained: WS034(workstation)->WS019(workstation) 'auth_remote' cannot match any edge of admin_jump
   search: 1 individualization(s), exhaustive
-  robustness: certified radius inf edits (deletion >= inf, insertion >= inf) [scope: fixed-timestamp, fixed-role event deletion/insertion (does not certify timestamp shifts, event reordering, max_span timing changes, or tactic substitution)]
+  robustness: certified radius inf edits (deletion >= inf, insertion >= inf) [scope: fixed-timestamp, fixed-role, fixed-access-history event deletion/insertion (does not certify timestamp shifts, event reordering, max_span timing changes, or tactic substitution)]
 ```
 
 ```
@@ -167,7 +167,7 @@ ALERT c2_beaconing [command-and-control; T1071.001, T1573]  score=0.98 (critical
 | depth | score | exhaustive | confidence | bounded by | seconds |
 |---|---|---|---|---|---|
 | 0 | 0.00 | False | 0.52 | IR search pruned 58 branch(es) (budget/branching/depth limits) | 0.008 |
-| 1 | 0.93 | False | 0.90 | embedding list capped after deduplication | 0.029 |
+| 1 | 0.93 | False | 0.90 | embedding list capped after deduplication | 0.028 |
 | 2 | 0.93 | False | 0.90 | embedding list capped after deduplication | 0.029 |
 | 3 | 0.93 | False | 0.90 | embedding list capped after deduplication | 0.028 |
 

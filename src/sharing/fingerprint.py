@@ -55,7 +55,7 @@ def detection_to_template(det: Detection, matcher: PatternMatcher, generalize: f
                               weight=e.weight, essential=e.essential))
     t = Pattern(name="", kind="attack", nodes=nodes, edges=edges, tactic=base.tactic, techniques=list(base.techniques),
                 max_span=base.max_span, description=f"Shared behavioural template derived from a {base.name} detection",
-                benign_counterparts=list(base.benign_counterparts))
+                benign_counterparts=list(base.benign_counterparts), history=base.history)
     t.name = f"shared_{base.name}_{canonical_hash(t)[:8]}"
     return t
 

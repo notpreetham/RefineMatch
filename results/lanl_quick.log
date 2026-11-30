@@ -1,0 +1,338 @@
+train hours 24, test hours 132 (84 with red-team activity)
+  read hour 17: 50,000 events  (6s)
+  read hour 18: 50,000 events  (7s)
+  read hour 19: 50,000 events  (8s)
+  read hour 20: 50,000 events  (9s)
+  read hour 21: 50,000 events  (10s)
+  read hour 22: 50,000 events  (11s)
+  read hour 23: 50,000 events  (12s)
+  read hour 24: 50,000 events  (13s)
+  read hour 25: 50,000 events  (14s)
+  read hour 26: 50,000 events  (15s)
+  read hour 27: 50,000 events  (16s)
+  read hour 28: 50,000 events  (17s)
+  read hour 29: 50,000 events  (19s)
+  read hour 30: 50,000 events  (20s)
+  read hour 31: 50,000 events  (22s)
+  read hour 32: 50,000 events  (23s)
+  read hour 33: 50,000 events  (25s)
+  read hour 34: 50,000 events  (27s)
+  read hour 35: 50,000 events  (30s)
+  read hour 36: 50,000 events  (32s)
+  read hour 37: 50,000 events  (33s)
+  read hour 38: 50,000 events  (36s)
+  read hour 39: 50,000 events  (38s)
+  read hour 40: 50,000 events  (39s)
+  read hour 41: 50,000 events  (41s)
+  read hour 42: 50,000 events  (43s)
+  read hour 43: 50,000 events  (44s)
+  read hour 45: 50,000 events  (46s)
+  read hour 48: 50,000 events  (48s)
+  read hour 50: 50,000 events  (50s)
+  read hour 55: 50,000 events  (53s)
+  read hour 58: 50,000 events  (55s)
+  read hour 60: 50,000 events  (57s)
+  read hour 62: 50,000 events  (59s)
+  read hour 63: 50,000 events  (61s)
+  read hour 65: 50,000 events  (63s)
+  read hour 69: 50,000 events  (65s)
+  read hour 72: 50,000 events  (66s)
+  read hour 77: 50,000 events  (69s)
+  read hour 101: 50,000 events  (76s)
+  read hour 107: 50,000 events  (78s)
+  read hour 113: 50,000 events  (81s)
+  read hour 127: 50,000 events  (86s)
+  read hour 128: 50,000 events  (89s)
+  read hour 129: 50,000 events  (92s)
+  read hour 131: 50,000 events  (94s)
+  read hour 134: 50,000 events  (98s)
+  read hour 135: 50,000 events  (99s)
+  read hour 136: 50,000 events  (102s)
+  read hour 148: 50,000 events  (106s)
+  read hour 160: 50,000 events  (114s)
+  read hour 162: 50,000 events  (115s)
+  read hour 176: 50,000 events  (121s)
+  read hour 183: 50,000 events  (127s)
+  read hour 187: 50,000 events  (129s)
+  read hour 201: 50,000 events  (137s)
+  read hour 202: 50,000 events  (138s)
+  read hour 203: 50,000 events  (142s)
+  read hour 204: 50,000 events  (143s)
+  read hour 205: 50,000 events  (146s)
+  read hour 206: 50,000 events  (148s)
+  read hour 207: 50,000 events  (149s)
+  read hour 208: 50,000 events  (153s)
+  read hour 209: 50,000 events  (154s)
+  read hour 210: 50,000 events  (157s)
+  read hour 211: 50,000 events  (158s)
+  read hour 212: 50,000 events  (159s)
+  read hour 213: 50,000 events  (160s)
+  read hour 214: 50,000 events  (163s)
+  read hour 215: 50,000 events  (164s)
+  read hour 230: 50,000 events  (170s)
+  read hour 265: 50,000 events  (180s)
+  read hour 275: 50,000 events  (186s)
+  read hour 292: 50,000 events  (191s)
+  read hour 296: 50,000 events  (194s)
+  read hour 297: 50,000 events  (198s)
+  read hour 298: 50,000 events  (200s)
+  read hour 299: 50,000 events  (204s)
+  read hour 300: 50,000 events  (206s)
+  read hour 301: 50,000 events  (207s)
+  read hour 302: 50,000 events  (212s)
+  read hour 303: 50,000 events  (213s)
+  read hour 304: 50,000 events  (214s)
+  read hour 305: 50,000 events  (219s)
+  read hour 306: 50,000 events  (220s)
+  read hour 320: 50,000 events  (226s)
+  read hour 321: 50,000 events  (228s)
+  read hour 322: 50,000 events  (232s)
+  read hour 323: 50,000 events  (234s)
+  read hour 324: 50,000 events  (239s)
+  read hour 325: 50,000 events  (241s)
+  read hour 326: 50,000 events  (242s)
+  read hour 327: 50,000 events  (244s)
+  read hour 328: 50,000 events  (249s)
+  read hour 329: 50,000 events  (250s)
+  read hour 342: 50,000 events  (256s)
+  read hour 344: 50,000 events  (262s)
+  read hour 345: 50,000 events  (263s)
+  read hour 346: 50,000 events  (265s)
+  read hour 347: 50,000 events  (266s)
+  read hour 348: 50,000 events  (272s)
+  read hour 368: 50,000 events  (279s)
+  read hour 369: 50,000 events  (281s)
+  read hour 375: 50,000 events  (289s)
+  read hour 376: 50,000 events  (290s)
+  read hour 377: 50,000 events  (291s)
+  read hour 378: 50,000 events  (292s)
+  read hour 393: 50,000 events  (298s)
+  read hour 406: 50,000 events  (307s)
+  read hour 420: 50,000 events  (311s)
+  read hour 463: 50,000 events  (322s)
+  read hour 467: 50,000 events  (324s)
+  read hour 488: 50,000 events  (330s)
+  read hour 500: 50,000 events  (336s)
+  read hour 502: 50,000 events  (342s)
+  read hour 508: 50,000 events  (344s)
+  read hour 512: 50,000 events  (346s)
+  read hour 513: 50,000 events  (348s)
+  read hour 514: 50,000 events  (349s)
+  read hour 536: 50,000 events  (363s)
+  read hour 546: 50,000 events  (367s)
+  read hour 560: 50,000 events  (372s)
+  read hour 566: 50,000 events  (376s)
+  read hour 574: 50,000 events  (378s)
+  read hour 597: 50,000 events  (385s)
+  read hour 598: 50,000 events  (391s)
+  read hour 613: 50,000 events  (396s)
+  read hour 635: 50,000 events  (403s)
+  read hour 637: 50,000 events  (405s)
+  read hour 638: 50,000 events  (406s)
+  read hour 639: 50,000 events  (413s)
+  read hour 640: 50,000 events  (415s)
+  read hour 650: 50,000 events  (418s)
+  read hour 656: 50,000 events  (421s)
+  read hour 657: 50,000 events  (423s)
+  read hour 658: 50,000 events  (430s)
+  read hour 659: 50,000 events  (432s)
+  read hour 662: 50,000 events  (434s)
+  read hour 680: 50,000 events  (441s)
+  read hour 683: 50,000 events  (443s)
+  read hour 685: 50,000 events  (452s)
+  read hour 702: 50,000 events  (458s)
+  read hour 704: 50,000 events  (460s)
+  read hour 708: 50,000 events  (463s)
+  read hour 709: 50,000 events  (464s)
+  read hour 710: 50,000 events  (465s)
+  read hour 718: 50,000 events  (475s)
+  read hour 725: 50,000 events  (478s)
+  read hour 748: 50,000 events  (486s)
+  read hour 751: 50,000 events  (487s)
+  read hour 762: 50,000 events  (490s)
+  read hour 779: 50,000 events  (496s)
+  read hour 802: 50,000 events  (504s)
+  read hour 823: 50,000 events  (519s)
+  read hour 842: 50,000 events  (528s)
+  read hour 856: 50,000 events  (535s)
+  hour 41 [RED TEAM]: full score 0.92, 20 alert hosts, 3.0s
+  hour 42 [RED TEAM]: full score 0.91, 22 alert hosts, 3.0s
+  hour 43 [RED TEAM]: full score 0.91, 20 alert hosts, 2.9s
+  hour 45: full score 0.85, 20 alert hosts, 2.9s
+  hour 48: full score 0.91, 21 alert hosts, 2.9s
+  hour 50: full score 0.85, 20 alert hosts, 2.8s
+  hour 55: full score 0.85, 22 alert hosts, 3.1s
+  hour 58 [RED TEAM]: full score 0.91, 26 alert hosts, 3.9s
+  hour 60 [RED TEAM]: full score 0.92, 24 alert hosts, 3.4s
+  hour 62: full score 0.94, 23 alert hosts, 3.3s
+  hour 63 [RED TEAM]: full score 0.98, 24 alert hosts, 3.6s
+  hour 65 [RED TEAM]: full score 0.85, 21 alert hosts, 2.9s
+  hour 69: full score 0.92, 20 alert hosts, 2.8s
+  hour 72: full score 0.85, 21 alert hosts, 2.8s
+  hour 77: full score 0.85, 20 alert hosts, 9.0s
+  hour 101: full score 0.85, 22 alert hosts, 2.8s
+  hour 107: full score 0.85, 22 alert hosts, 2.9s
+  hour 113: full score 0.91, 21 alert hosts, 2.8s
+  hour 127 [RED TEAM]: full score 0.85, 21 alert hosts, 3.1s
+  hour 128 [RED TEAM]: full score 0.91, 22 alert hosts, 3.5s
+  hour 129 [RED TEAM]: full score 0.85, 21 alert hosts, 3.4s
+  hour 131 [RED TEAM]: full score 0.91, 25 alert hosts, 3.9s
+  hour 134 [RED TEAM]: full score 0.94, 22 alert hosts, 11.0s
+  hour 135 [RED TEAM]: full score 0.91, 24 alert hosts, 3.7s
+  hour 136 [RED TEAM]: full score 0.91, 24 alert hosts, 3.9s
+  hour 148: full score 0.91, 20 alert hosts, 3.1s
+  hour 160 [RED TEAM]: full score 0.91, 23 alert hosts, 3.8s
+  hour 162 [RED TEAM]: full score 0.85, 22 alert hosts, 3.5s
+  hour 176 [RED TEAM]: full score 0.91, 22 alert hosts, 3.6s
+  hour 183: full score 0.91, 24 alert hosts, 3.9s
+  hour 187: full score 0.85, 20 alert hosts, 3.3s
+  hour 201 [RED TEAM]: full score 0.94, 21 alert hosts, 3.6s
+  hour 202 [RED TEAM]: full score 0.94, 24 alert hosts, 3.8s
+  hour 203 [RED TEAM]: full score 0.98, 26 alert hosts, 11.0s
+  hour 204 [RED TEAM]: full score 0.85, 21 alert hosts, 3.6s
+  hour 205 [RED TEAM]: full score 0.92, 25 alert hosts, 4.0s
+  hour 206 [RED TEAM]: full score 0.98, 24 alert hosts, 3.9s
+  hour 207 [RED TEAM]: full score 0.91, 22 alert hosts, 3.8s
+  hour 208 [RED TEAM]: full score 0.92, 21 alert hosts, 11.2s
+  hour 209 [RED TEAM]: full score 0.91, 22 alert hosts, 3.4s
+  hour 210 [RED TEAM]: full score 0.85, 20 alert hosts, 3.1s
+  hour 211 [RED TEAM]: full score 0.91, 20 alert hosts, 3.2s
+  hour 212 [RED TEAM]: full score 0.91, 20 alert hosts, 3.2s
+  hour 213 [RED TEAM]: full score 0.91, 23 alert hosts, 3.4s
+  hour 214 [RED TEAM]: full score 0.91, 20 alert hosts, 3.2s
+  hour 215 [RED TEAM]: full score 0.85, 21 alert hosts, 3.2s
+  hour 230 [RED TEAM]: full score 0.85, 22 alert hosts, 3.4s
+  hour 265: full score 0.85, 20 alert hosts, 4.4s
+  hour 275: full score 0.85, 22 alert hosts, 3.2s
+  hour 292: full score 0.85, 20 alert hosts, 3.0s
+  hour 296 [RED TEAM]: full score 0.94, 23 alert hosts, 11.8s
+  hour 297 [RED TEAM]: full score 0.98, 21 alert hosts, 3.4s
+  hour 298 [RED TEAM]: full score 0.94, 20 alert hosts, 5.0s
+  hour 299 [RED TEAM]: full score 0.94, 27 alert hosts, 4.1s
+  hour 300 [RED TEAM]: full score 0.88, 20 alert hosts, 3.3s
+  hour 301 [RED TEAM]: full score 0.92, 24 alert hosts, 4.0s
+  hour 302 [RED TEAM]: full score 0.91, 20 alert hosts, 3.7s
+  hour 303 [RED TEAM]: full score 0.92, 20 alert hosts, 4.6s
+  hour 304 [RED TEAM]: full score 0.94, 23 alert hosts, 5.1s
+  hour 305 [RED TEAM]: full score 0.91, 24 alert hosts, 11.8s
+  hour 306: full score 0.85, 18 alert hosts, 3.1s
+  hour 320 [RED TEAM]: full score 0.85, 22 alert hosts, 12.1s
+  hour 321 [RED TEAM]: full score 0.85, 24 alert hosts, 4.0s
+  hour 322 [RED TEAM]: full score 0.91, 22 alert hosts, 4.0s
+  hour 323 [RED TEAM]: full score 0.85, 20 alert hosts, 4.1s
+  hour 324 [RED TEAM]: full score 0.92, 26 alert hosts, 4.0s
+  hour 325 [RED TEAM]: full score 0.85, 25 alert hosts, 4.0s
+  hour 326 [RED TEAM]: full score 1.00, 23 alert hosts, 3.8s
+  hour 327 [RED TEAM]: full score 0.85, 22 alert hosts, 11.1s
+  hour 328 [RED TEAM]: full score 0.94, 22 alert hosts, 3.7s
+  hour 329 [RED TEAM]: full score 0.94, 24 alert hosts, 3.7s
+  hour 342 [RED TEAM]: full score 0.92, 19 alert hosts, 3.2s
+  hour 344 [RED TEAM]: full score 0.85, 20 alert hosts, 3.6s
+  hour 345 [RED TEAM]: full score 0.92, 23 alert hosts, 4.8s
+  hour 346 [RED TEAM]: full score 0.92, 22 alert hosts, 3.6s
+  hour 347 [RED TEAM]: full score 0.94, 20 alert hosts, 3.5s
+  hour 348 [RED TEAM]: full score 0.91, 21 alert hosts, 3.5s
+  hour 368 [RED TEAM]: full score 0.85, 20 alert hosts, 12.2s
+  hour 369 [RED TEAM]: full score 0.94, 24 alert hosts, 3.7s
+  hour 375 [RED TEAM]: full score 0.92, 20 alert hosts, 3.6s
+  hour 376 [RED TEAM]: full score 0.92, 25 alert hosts, 3.8s
+  hour 377 [RED TEAM]: full score 0.85, 19 alert hosts, 3.1s
+  hour 378 [RED TEAM]: full score 0.92, 19 alert hosts, 3.1s
+  hour 393: full score 0.94, 23 alert hosts, 3.5s
+  hour 406: full score 0.91, 20 alert hosts, 3.1s
+  hour 420: full score 0.91, 21 alert hosts, 3.1s
+  hour 463: full score 0.85, 20 alert hosts, 3.0s
+  hour 467: full score 0.85, 20 alert hosts, 3.2s
+  hour 488 [RED TEAM]: full score 1.00, 27 alert hosts, 4.1s
+  hour 500: full score 0.92, 24 alert hosts, 3.8s
+  hour 502: full score 0.85, 21 alert hosts, 3.3s
+  hour 508: full score 0.92, 21 alert hosts, 3.5s
+  hour 512: full score 0.91, 25 alert hosts, 4.3s
+  hour 513 [RED TEAM]: full score 0.91, 23 alert hosts, 4.3s
+  hour 514 [RED TEAM]: full score 0.94, 24 alert hosts, 4.2s
+  hour 536 [RED TEAM]: full score 0.94, 23 alert hosts, 4.0s
+  hour 546: full score 0.85, 20 alert hosts, 3.1s
+  hour 560: full score 0.85, 20 alert hosts, 3.4s
+  hour 566: full score 0.91, 25 alert hosts, 3.8s
+  hour 574: full score 0.92, 22 alert hosts, 3.5s
+  hour 597: full score 0.92, 21 alert hosts, 2.9s
+  hour 598: full score 0.85, 19 alert hosts, 2.8s
+  hour 613: full score 0.85, 22 alert hosts, 10.5s
+  hour 635: full score 0.92, 24 alert hosts, 4.6s
+  hour 637 [RED TEAM]: full score 0.94, 33 alert hosts, 11.7s
+  hour 638 [RED TEAM]: full score 0.91, 22 alert hosts, 3.3s
+  hour 639 [RED TEAM]: full score 0.85, 25 alert hosts, 4.2s
+  hour 640 [RED TEAM]: full score 0.88, 22 alert hosts, 3.6s
+  hour 650: full score 0.85, 21 alert hosts, 3.2s
+  hour 656 [RED TEAM]: full score 0.94, 19 alert hosts, 3.3s
+  hour 657 [RED TEAM]: full score 0.94, 25 alert hosts, 4.7s
+  hour 658 [RED TEAM]: full score 0.91, 27 alert hosts, 4.8s
+  hour 659 [RED TEAM]: full score 0.94, 22 alert hosts, 4.0s
+  hour 662 [RED TEAM]: full score 0.94, 23 alert hosts, 13.5s
+  hour 680: full score 0.92, 25 alert hosts, 4.1s
+  hour 683 [RED TEAM]: full score 0.85, 24 alert hosts, 3.9s
+  hour 685 [RED TEAM]: full score 0.94, 22 alert hosts, 3.4s
+  hour 702: full score 0.85, 23 alert hosts, 3.4s
+  hour 704 [RED TEAM]: full score 0.85, 21 alert hosts, 3.5s
+  hour 708 [RED TEAM]: full score 0.91, 22 alert hosts, 3.5s
+  hour 709 [RED TEAM]: full score 0.94, 28 alert hosts, 4.1s
+  hour 710 [RED TEAM]: full score 0.91, 24 alert hosts, 4.1s
+  hour 718: full score 0.85, 22 alert hosts, 10.3s
+  hour 725: full score 0.85, 22 alert hosts, 3.6s
+  hour 748: full score 0.85, 23 alert hosts, 10.3s
+  hour 751: full score 0.85, 24 alert hosts, 3.1s
+  hour 762: full score 0.85, 21 alert hosts, 3.1s
+  hour 779: full score 0.85, 24 alert hosts, 3.3s
+  hour 802: full score 0.94, 28 alert hosts, 4.0s
+  hour 823: full score 0.88, 26 alert hosts, 3.6s
+  hour 842: full score 0.92, 25 alert hosts, 4.8s
+  hour 856: full score 0.94, 25 alert hosts, 3.8s
+# RefineMatch on LANL cyber1 auth
+
+Chronological split: 24 training hours (before the first attack, unlabelled), 132 test hours (84 with red-team events, 29 episodes). 6,600,000 test events. Threshold 0.65 fixed before testing; baselines calibrated on training hours only. Seed 0, label-blind subsample of 50,000 events per hour.
+
+## Window level (1 hour)
+
+| Method | AUC | PR-AUC | Precision | Recall | F1 | FPR | ms/window | events/s |
+|---|---|---|---|---|---|---|---|---|
+| RefineMatch (full) | 0.692 | 0.804 | 0.64 | 1.00 | 0.78 | 1.00 | 4399 | 11365 |
+| - no benign contrast | 0.692 | 0.804 | 0.64 | 1.00 | 0.78 | 1.00 | 2429 | 20586 |
+| - no temporal order | 0.653 | 0.751 | 0.64 | 1.00 | 0.78 | 1.00 | 4103 | 12186 |
+| - no TCR novelty term | 0.500 | 0.680 | 0.64 | 1.00 | 0.78 | 1.00 | 3845 | 13003 |
+| - no individualization | 0.498 | 0.715 | 0.62 | 0.65 | 0.64 | 0.71 | 2001 | 24993 |
+| Threshold rules (Sigma-style) | 0.500 | 0.680 | 0.64 | 1.00 | 0.78 | 1.00 | 13 | 3824033 |
+| Per-host z-score | 0.255 | 0.520 | 0.41 | 0.08 | 0.14 | 0.21 | 408 | 122613 |
+| WL-histogram anomaly (UNICORN-style) | 0.671 | 0.745 | 0.64 | 1.00 | 0.78 | 1.00 | 250 | 199695 |
+| TCR-histogram anomaly | 0.586 | 0.688 | 0.64 | 1.00 | 0.78 | 1.00 | 1039 | 48103 |
+
+## Host level ((hour, computer) pairs; RefineMatch variants only)
+
+| Method | Precision | Recall | F1 | TP | FP | FN |
+|---|---|---|---|---|---|---|
+| RefineMatch (full) | 0.01 | 0.04 | 0.01 | 24 | 2924 | 574 |
+| - no benign contrast | 0.01 | 0.04 | 0.01 | 24 | 2924 | 574 |
+| - no temporal order | 0.01 | 0.05 | 0.02 | 30 | 3044 | 568 |
+| - no TCR novelty term | 0.01 | 0.04 | 0.01 | 24 | 2924 | 574 |
+| - no individualization | 0.00 | 0.00 | 0.00 | 1 | 411 | 597 |
+
+## Episode level (consecutive red-team hours)
+
+| Method | Detected | Recall | Median latency (s) | Max latency (s) |
+|---|---|---|---|---|
+| RefineMatch (full) | 29/29 | 1.00 | 1921 | 3348 |
+| - no benign contrast | 29/29 | 1.00 | 1921 | 3348 |
+| - no temporal order | 29/29 | 1.00 | 1921 | 3348 |
+| - no TCR novelty term | 29/29 | 1.00 | 1921 | 3348 |
+| - no individualization | 22/29 | 0.76 | 2217 | 11408 |
+| Threshold rules (Sigma-style) | 29/29 | 1.00 | 1921 | 3348 |
+| Per-host z-score | 5/29 | 0.17 | 2249 | 34112 |
+| WL-histogram anomaly (UNICORN-style) | 29/29 | 1.00 | 1921 | 3348 |
+| TCR-histogram anomaly | 29/29 | 1.00 | 1921 | 3348 |
+
+## Data and resources
+
+- Rows read 625,416,638; kept 47,694,672; outside the selected hours 496,089,813; dropped: malformed 0, unknown_host 0, self_auth 68,806,039, failure 262,786, unsupported_type 12,563,327, out_of_order 0.
+- Inferred roles (training hours): server 19, unknown 9884.
+- Load 542s, fit 149s, wall 3142s. Peak RSS 3042 MB (process-wide, all methods).
+- Detections by the full system: 132 (5 touch a red-team host).
+

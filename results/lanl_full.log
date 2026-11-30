@@ -1,0 +1,243 @@
+train hours 24, test hours 132 (84 with red-team activity)
+  read training hour 17: 254,117 events  (6s)
+  read training hour 18: 229,061 events  (7s)
+  read training hour 19: 225,129 events  (8s)
+  read training hour 20: 216,442 events  (9s)
+  read training hour 21: 222,133 events  (10s)
+  read training hour 22: 222,252 events  (11s)
+  read training hour 23: 219,176 events  (11s)
+  read training hour 24: 221,067 events  (13s)
+  read training hour 25: 218,547 events  (14s)
+  read training hour 26: 217,520 events  (14s)
+  read training hour 27: 210,892 events  (15s)
+  read training hour 28: 222,464 events  (16s)
+  read training hour 29: 211,502 events  (17s)
+  read training hour 30: 236,723 events  (18s)
+  read training hour 31: 305,347 events  (20s)
+  read training hour 32: 338,633 events  (21s)
+  read training hour 33: 343,568 events  (23s)
+  read training hour 34: 346,234 events  (24s)
+  read training hour 35: 333,673 events  (25s)
+  read training hour 36: 330,037 events  (28s)
+  read training hour 37: 344,727 events  (29s)
+  read training hour 38: 350,711 events  (30s)
+  read training hour 39: 347,484 events  (32s)
+  read training hour 40: 318,599 events  (34s)
+fitted on 6,486,038 training events (452s); roles {'unknown': 10118, 'server': 13}
+  hour 41 [RED TEAM]: 270,938 events, full score 0.85, 37 alert hosts, 12.7s
+  hour 42 [RED TEAM]: 256,937 events, full score 0.85, 34 alert hosts, 7.0s
+  hour 43 [RED TEAM]: 226,180 events, full score 0.85, 28 alert hosts, 5.2s
+  hour 45: 225,661 events, full score 0.78, 8 alert hosts, 3.1s
+  hour 48: 219,902 events, full score 0.85, 14 alert hosts, 3.9s
+  hour 50: 213,581 events, full score 0.85, 3 alert hosts, 3.0s
+  hour 55: 262,661 events, full score 0.85, 35 alert hosts, 19.8s
+  hour 58 [RED TEAM]: 286,616 events, full score 0.85, 34 alert hosts, 33.5s
+  hour 60 [RED TEAM]: 276,564 events, full score 0.85, 33 alert hosts, 20.2s
+  hour 62: 284,915 events, full score 0.85, 39 alert hosts, 21.5s
+  hour 63 [RED TEAM]: 272,567 events, full score 0.92, 35 alert hosts, 18.2s
+  hour 65 [RED TEAM]: 217,773 events, full score 0.85, 10 alert hosts, 4.7s
+  hour 69: 208,929 events, full score 0.85, 10 alert hosts, 3.3s
+  hour 72: 208,777 events, full score 0.85, 4 alert hosts, 2.7s
+  hour 77: 202,211 events, full score 0.85, 2 alert hosts, 2.8s
+  hour 101: 207,467 events, full score 0.85, 5 alert hosts, 2.8s
+  hour 107: 212,707 events, full score 0.85, 19 alert hosts, 4.1s
+  hour 113: 206,218 events, full score 0.85, 9 alert hosts, 3.4s
+  hour 127 [RED TEAM]: 337,401 events, full score 0.85, 66 alert hosts, 66.2s
+  hour 128 [RED TEAM]: 371,985 events, full score 0.85, 72 alert hosts, 69.2s
+  hour 129 [RED TEAM]: 365,861 events, full score 0.85, 50 alert hosts, 45.6s
+  hour 131 [RED TEAM]: 350,783 events, full score 0.87, 36 alert hosts, 43.9s
+  hour 134 [RED TEAM]: 365,795 events, full score 0.85, 39 alert hosts, 44.6s
+  hour 135 [RED TEAM]: 366,888 events, full score 0.99, 36 alert hosts, 36.4s
+  hour 136 [RED TEAM]: 340,363 events, full score 0.85, 33 alert hosts, 31.1s
+  hour 148: 243,610 events, full score 0.85, 31 alert hosts, 6.4s
+  hour 160 [RED TEAM]: 338,617 events, full score 0.88, 48 alert hosts, 47.2s
+  hour 162 [RED TEAM]: 256,777 events, full score 0.85, 31 alert hosts, 21.3s
+  hour 176 [RED TEAM]: 371,816 events, full score 0.85, 35 alert hosts, 53.3s
+  hour 183: 371,933 events, full score 0.99, 47 alert hosts, 86.8s
+  hour 187: 256,507 events, full score 0.85, 26 alert hosts, 12.8s
+  hour 201 [RED TEAM]: 373,148 events, full score 0.85, 65 alert hosts, 43.2s
+  hour 202 [RED TEAM]: 371,394 events, full score 0.85, 33 alert hosts, 40.0s
+  hour 203 [RED TEAM]: 362,195 events, full score 0.85, 34 alert hosts, 32.8s
+  hour 204 [RED TEAM]: 357,032 events, full score 0.85, 36 alert hosts, 27.2s
+  hour 205 [RED TEAM]: 358,739 events, full score 0.85, 47 alert hosts, 33.7s
+  hour 206 [RED TEAM]: 370,289 events, full score 0.85, 34 alert hosts, 47.2s
+  hour 207 [RED TEAM]: 365,079 events, full score 0.92, 35 alert hosts, 35.5s
+  hour 208 [RED TEAM]: 331,052 events, full score 0.85, 42 alert hosts, 28.8s
+  hour 209 [RED TEAM]: 284,721 events, full score 0.85, 33 alert hosts, 15.5s
+  hour 210 [RED TEAM]: 260,065 events, full score 0.85, 35 alert hosts, 8.7s
+  hour 211 [RED TEAM]: 248,533 events, full score 0.99, 19 alert hosts, 14.0s
+  hour 212 [RED TEAM]: 244,988 events, full score 0.85, 30 alert hosts, 15.2s
+  hour 213 [RED TEAM]: 248,184 events, full score 0.82, 27 alert hosts, 12.6s
+  hour 214 [RED TEAM]: 245,121 events, full score 0.85, 30 alert hosts, 7.3s
+  hour 215 [RED TEAM]: 244,290 events, full score 0.79, 17 alert hosts, 4.2s
+  hour 230 [RED TEAM]: 332,204 events, full score 0.85, 33 alert hosts, 43.3s
+  hour 265: 231,151 events, full score 0.85, 23 alert hosts, 16.0s
+  hour 275: 226,452 events, full score 0.85, 20 alert hosts, 4.8s
+  hour 292: 212,579 events, full score 0.85, 9 alert hosts, 3.5s
+  hour 296 [RED TEAM]: 436,697 events, full score 0.85, 35 alert hosts, 101.4s
+  hour 297 [RED TEAM]: 411,186 events, full score 0.85, 36 alert hosts, 58.6s
+  hour 298 [RED TEAM]: 399,079 events, full score 0.85, 35 alert hosts, 40.3s
+  hour 299 [RED TEAM]: 393,854 events, full score 0.85, 35 alert hosts, 35.3s
+  hour 300 [RED TEAM]: 383,239 events, full score 0.85, 34 alert hosts, 27.3s
+  hour 301 [RED TEAM]: 393,076 events, full score 0.85, 33 alert hosts, 31.3s
+  hour 302 [RED TEAM]: 390,765 events, full score 0.85, 38 alert hosts, 26.6s
+  hour 303 [RED TEAM]: 393,693 events, full score 0.85, 38 alert hosts, 26.1s
+  hour 304 [RED TEAM]: 360,328 events, full score 0.85, 52 alert hosts, 20.2s
+  hour 305 [RED TEAM]: 307,461 events, full score 0.85, 33 alert hosts, 11.0s
+  hour 306: 281,966 events, full score 0.79, 21 alert hosts, 7.2s
+  hour 320 [RED TEAM]: 403,043 events, full score 0.85, 47 alert hosts, 29.5s
+  hour 321 [RED TEAM]: 401,663 events, full score 0.85, 40 alert hosts, 27.6s
+  hour 322 [RED TEAM]: 411,980 events, full score 0.85, 37 alert hosts, 32.2s
+  hour 323 [RED TEAM]: 409,349 events, full score 0.85, 44 alert hosts, 68.2s
+  hour 324 [RED TEAM]: 391,093 events, full score 0.85, 39 alert hosts, 29.6s
+  hour 325 [RED TEAM]: 413,935 events, full score 0.85, 42 alert hosts, 68.2s
+  hour 326 [RED TEAM]: 407,627 events, full score 0.85, 37 alert hosts, 30.0s
+  hour 327 [RED TEAM]: 410,122 events, full score 0.87, 45 alert hosts, 30.8s
+  hour 328 [RED TEAM]: 377,153 events, full score 0.85, 38 alert hosts, 17.0s
+  hour 329 [RED TEAM]: 317,061 events, full score 0.85, 38 alert hosts, 8.7s
+  hour 342 [RED TEAM]: 372,132 events, full score 0.85, 34 alert hosts, 16.0s
+  hour 344 [RED TEAM]: 396,875 events, full score 0.85, 35 alert hosts, 33.5s
+  hour 345 [RED TEAM]: 367,112 events, full score 0.85, 37 alert hosts, 29.7s
+  hour 346 [RED TEAM]: 386,522 events, full score 0.85, 38 alert hosts, 32.8s
+  hour 347 [RED TEAM]: 343,059 events, full score 0.85, 34 alert hosts, 22.5s
+  hour 348 [RED TEAM]: 358,075 events, full score 0.85, 34 alert hosts, 22.4s
+  hour 368 [RED TEAM]: 350,259 events, full score 0.85, 35 alert hosts, 25.5s
+  hour 369 [RED TEAM]: 358,475 events, full score 0.85, 34 alert hosts, 26.2s
+  hour 375 [RED TEAM]: 355,784 events, full score 0.85, 34 alert hosts, 25.7s
+  hour 376 [RED TEAM]: 328,173 events, full score 0.88, 25 alert hosts, 22.4s
+  hour 377 [RED TEAM]: 274,548 events, full score 0.85, 36 alert hosts, 9.6s
+  hour 378 [RED TEAM]: 241,508 events, full score 0.85, 32 alert hosts, 5.3s
+  hour 393: 296,304 events, full score 0.85, 32 alert hosts, 22.3s
+  hour 406: 204,699 events, full score 0.85, 32 alert hosts, 4.4s
+  hour 420: 219,507 events, full score 0.85, 19 alert hosts, 4.1s
+  hour 463: 205,061 events, full score 0.85, 21 alert hosts, 3.9s
+  hour 467: 209,406 events, full score 0.85, 17 alert hosts, 4.0s
+  hour 488 [RED TEAM]: 362,274 events, full score 0.85, 36 alert hosts, 32.7s
+  hour 500: 244,117 events, full score 0.85, 30 alert hosts, 8.6s
+  hour 502: 246,775 events, full score 0.85, 8 alert hosts, 3.9s
+  hour 508: 250,041 events, full score 0.85, 22 alert hosts, 7.6s
+  hour 512: 348,383 events, full score 0.85, 35 alert hosts, 29.1s
+  hour 513 [RED TEAM]: 354,242 events, full score 0.85, 30 alert hosts, 32.4s
+  hour 514 [RED TEAM]: 353,384 events, full score 0.85, 31 alert hosts, 35.5s
+  hour 536 [RED TEAM]: 331,786 events, full score 0.85, 34 alert hosts, 30.0s
+  hour 546: 243,747 events, full score 0.85, 29 alert hosts, 8.8s
+  hour 560: 313,048 events, full score 0.85, 41 alert hosts, 15.5s
+  hour 566: 314,947 events, full score 0.85, 29 alert hosts, 17.5s
+  hour 574: 221,997 events, full score 0.85, 5 alert hosts, 2.9s
+  hour 597: 216,800 events, full score 0.85, 6 alert hosts, 3.1s
+  hour 598: 220,974 events, full score 0.85, 13 alert hosts, 3.6s
+  hour 613: 214,655 events, full score 0.85, 18 alert hosts, 4.5s
+  hour 635: 361,931 events, full score 0.99, 31 alert hosts, 41.7s
+  hour 637 [RED TEAM]: 370,000 events, full score 0.85, 36 alert hosts, 38.2s
+  hour 638 [RED TEAM]: 379,975 events, full score 0.92, 40 alert hosts, 28.1s
+  hour 639 [RED TEAM]: 372,513 events, full score 0.85, 31 alert hosts, 31.4s
+  hour 640 [RED TEAM]: 344,515 events, full score 0.85, 31 alert hosts, 17.8s
+  hour 650: 250,194 events, full score 0.85, 6 alert hosts, 3.6s
+  hour 656 [RED TEAM]: 370,636 events, full score 0.85, 33 alert hosts, 25.0s
+  hour 657 [RED TEAM]: 374,139 events, full score 0.85, 34 alert hosts, 22.8s
+  hour 658 [RED TEAM]: 367,461 events, full score 0.85, 40 alert hosts, 21.4s
+  hour 659 [RED TEAM]: 359,214 events, full score 0.85, 38 alert hosts, 18.9s
+  hour 662 [RED TEAM]: 376,612 events, full score 0.85, 34 alert hosts, 30.7s
+  hour 680: 341,976 events, full score 0.85, 36 alert hosts, 41.1s
+  hour 683 [RED TEAM]: 363,599 events, full score 0.85, 31 alert hosts, 24.3s
+  hour 685 [RED TEAM]: 370,355 events, full score 0.85, 37 alert hosts, 21.3s
+  hour 702: 275,532 events, full score 0.85, 16 alert hosts, 6.4s
+  hour 704 [RED TEAM]: 367,688 events, full score 0.85, 31 alert hosts, 20.9s
+  hour 708 [RED TEAM]: 352,635 events, full score 0.85, 33 alert hosts, 21.1s
+  hour 709 [RED TEAM]: 364,622 events, full score 0.85, 43 alert hosts, 19.5s
+  hour 710 [RED TEAM]: 372,712 events, full score 0.85, 41 alert hosts, 17.0s
+  hour 718: 240,702 events, full score 0.85, 25 alert hosts, 5.1s
+  hour 725: 234,388 events, full score 0.85, 6 alert hosts, 3.4s
+  hour 748: 219,565 events, full score 0.85, 30 alert hosts, 6.0s
+  hour 751: 220,542 events, full score 0.85, 12 alert hosts, 3.6s
+  hour 762: 228,566 events, full score 0.85, 18 alert hosts, 4.4s
+  hour 779: 226,453 events, full score 0.85, 11 alert hosts, 3.7s
+  hour 802: 369,713 events, full score 0.85, 32 alert hosts, 29.1s
+  hour 823: 340,148 events, full score 0.85, 36 alert hosts, 85.5s
+  hour 842: 253,717 events, full score 0.85, 18 alert hosts, 118.0s
+  hour 856: 273,336 events, full score 0.85, 26 alert hosts, 197.9s
+# RefineMatch on LANL cyber1 auth
+
+Chronological split: 24 training hours (before the first attack, unlabelled), 132 test hours (84 with red-team events, 29 episodes). 41,208,634 test events. Threshold 0.65 fixed before testing; baselines calibrated on training hours only. Seed 0.
+
+## Window level (1 hour)
+
+| Method | AUC | PR-AUC | Precision | Recall | F1 | FPR | ms/window | events/s |
+|---|---|---|---|---|---|---|---|---|
+| RefineMatch (full) | 0.544 | 0.718 | 0.64 | 1.00 | 0.78 | 1.00 | 25388 | 12297 |
+| - no history contrast | 0.444 | 0.600 | 0.64 | 1.00 | 0.78 | 1.00 | 6516 | 47908 |
+| - no benign templates | 0.544 | 0.718 | 0.64 | 1.00 | 0.78 | 1.00 | 3474 | 89863 |
+| - no temporal order | 0.544 | 0.718 | 0.64 | 1.00 | 0.78 | 1.00 | 25054 | 12460 |
+| - no TCR novelty term | 0.509 | 0.693 | 0.64 | 1.00 | 0.78 | 1.00 | 18965 | 16462 |
+| - no individualization | 0.544 | 0.718 | 0.64 | 1.00 | 0.78 | 1.00 | 25446 | 12269 |
+| Threshold rules (Sigma-style) | 0.500 | 0.680 | 0.64 | 1.00 | 0.78 | 1.00 | 57 | 5442373 |
+| Per-host z-score | 0.881 | 0.919 | 0.92 | 0.77 | 0.84 | 0.12 | 592 | 527658 |
+| WL-histogram anomaly (UNICORN-style) | 0.396 | 0.560 | 0.64 | 1.00 | 0.78 | 1.00 | 448 | 696980 |
+| TCR-histogram anomaly | 0.522 | 0.648 | 0.64 | 1.00 | 0.78 | 1.00 | 3927 | 79500 |
+| Novel-edge rarity (heuristic) | 0.509 | 0.693 | 0.64 | 1.00 | 0.78 | 1.00 | 124 | 2510236 |
+
+## Host level ((hour, computer) pairs; RefineMatch variants only)
+
+| Method | Precision | Recall | F1 | TP | FP | FN |
+|---|---|---|---|---|---|---|
+| RefineMatch (full) | 0.03 | 0.19 | 0.05 | 115 | 3925 | 483 |
+| - no history contrast | 0.01 | 0.04 | 0.01 | 23 | 2879 | 575 |
+| - no benign templates | 0.03 | 0.19 | 0.05 | 115 | 3925 | 483 |
+| - no temporal order | 0.03 | 0.19 | 0.05 | 116 | 4033 | 482 |
+| - no TCR novelty term | 0.03 | 0.21 | 0.05 | 127 | 4363 | 471 |
+| - no individualization | 0.03 | 0.19 | 0.05 | 115 | 3925 | 483 |
+
+## Episode level (consecutive red-team hours)
+
+| Method | Detected | Recall | Median latency (s) | Max latency (s) |
+|---|---|---|---|---|
+| RefineMatch (full) | 29/29 | 1.00 | 1921 | 3348 |
+| - no history contrast | 29/29 | 1.00 | 1921 | 3348 |
+| - no benign templates | 29/29 | 1.00 | 1921 | 3348 |
+| - no temporal order | 29/29 | 1.00 | 1921 | 3348 |
+| - no TCR novelty term | 29/29 | 1.00 | 1921 | 3348 |
+| - no individualization | 29/29 | 1.00 | 1921 | 3348 |
+| Threshold rules (Sigma-style) | 29/29 | 1.00 | 1921 | 3348 |
+| Per-host z-score | 22/29 | 0.76 | 1816 | 3140 |
+| WL-histogram anomaly (UNICORN-style) | 29/29 | 1.00 | 1921 | 3348 |
+| TCR-histogram anomaly | 29/29 | 1.00 | 1921 | 3348 |
+| Novel-edge rarity (heuristic) | 29/29 | 1.00 | 1921 | 3348 |
+
+## Host ranking ((hour, computer) pairs over every active computer; threshold-free)
+
+| Method | Host AUC | Host AP | Precision | Recall | Alerts/hour | TP | FP | FN |
+|---|---|---|---|---|---|---|---|---|
+| RefineMatch (full) | 0.598 | 0.0043 | 0.028 | 0.19 | 30.6 | 115 | 3925 | 483 |
+| - no history contrast | 0.518 | 0.0009 | 0.008 | 0.04 | 22.0 | 23 | 2879 | 575 |
+| - no benign templates | 0.598 | 0.0043 | 0.028 | 0.19 | 30.6 | 115 | 3925 | 483 |
+| - no temporal order | 0.600 | 0.0044 | 0.028 | 0.19 | 31.4 | 116 | 4033 | 482 |
+| - no TCR novelty term | 0.606 | 0.0048 | 0.028 | 0.21 | 34.0 | 127 | 4363 | 471 |
+| - no individualization | 0.598 | 0.0043 | 0.028 | 0.19 | 30.6 | 115 | 3925 | 483 |
+| Per-host z-score | 0.521 | 0.0007 | 0.000 | 0.00 | 0.5 | 0 | 71 | 598 |
+| Novel-edge rarity (heuristic) | 0.836 | 0.0137 | 0.025 | 0.56 | 101.1 | 336 | 13008 | 262 |
+
+## Held-out evaluation (hours >= 100; not looked at while designing)
+
+117 hours (77 with red-team events, 24 episodes).
+
+| Method | Window AUC | Window FPR | Window recall | Host AUC | Host AP | Host precision | Host recall | Episodes |
+|---|---|---|---|---|---|---|---|---|
+| RefineMatch (full) | 0.530 | 1.00 | 1.00 | 0.592 | 0.0040 | 0.028 | 0.18 | 24/24 |
+| - no history contrast | 0.416 | 1.00 | 1.00 | 0.514 | 0.0007 | 0.007 | 0.03 | 24/24 |
+| - no benign templates | 0.530 | 1.00 | 1.00 | 0.592 | 0.0040 | 0.028 | 0.18 | 24/24 |
+| - no temporal order | 0.530 | 1.00 | 1.00 | 0.594 | 0.0041 | 0.028 | 0.18 | 24/24 |
+| - no TCR novelty term | 0.499 | 1.00 | 1.00 | 0.600 | 0.0046 | 0.028 | 0.20 | 24/24 |
+| - no individualization | 0.530 | 1.00 | 1.00 | 0.592 | 0.0040 | 0.028 | 0.18 | 24/24 |
+| Threshold rules (Sigma-style) | 0.500 | 1.00 | 1.00 | – | – | – | – | 24/24 |
+| Per-host z-score | 0.895 | 0.15 | 0.84 | 0.527 | 0.0008 | 0.000 | 0.00 | 22/24 |
+| WL-histogram anomaly (UNICORN-style) | 0.312 | 1.00 | 1.00 | – | – | – | – | 24/24 |
+| TCR-histogram anomaly | 0.467 | 1.00 | 1.00 | – | – | – | – | 24/24 |
+| Novel-edge rarity (heuristic) | 0.499 | 1.00 | 1.00 | 0.832 | 0.0136 | 0.025 | 0.55 | 24/24 |
+
+## Data and resources
+
+- Rows read 625,416,638; kept 47,694,672; outside the selected hours 496,089,813; dropped: malformed 0, unknown_host 0, self_auth 68,806,039, failure 262,786, unsupported_type 12,563,327, out_of_order 0.
+- Inferred roles (training hours): server 13, unknown 10118.
+- Load 1611s, fit 452s, wall 50443s. Peak RSS 1966 MB (process-wide, all methods).
+- Detections by the full system: 3076 (13 touch a red-team host).
+

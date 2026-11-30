@@ -3,7 +3,8 @@ r"""Contrastive scoring: *is this structure explained by an attack template and 
 For every embedding m of an attack template A in the window:
 
     attack_sim(m)  = coverage(m) * temporal(m) * relaxation(m)
-    benign_sim(m)  = max_{B in counterparts(A)} max_{m_B} score(m_B) * explain(m_B, m)
+    benign_sim(m)  = max( max_{B in counterparts(A)} max_{m_B} score(m_B) * explain(m_B, m),
+                          history(m) )          # history only for patterns with history != "none"
     novelty(m)     = 1 - (how common the matched hosts' TCR colours are in benign history)
     contrast(m)    = attack_sim(m) * (1 - lambda * benign_sim(m)) * (alpha + (1 - alpha) * novelty(m))
 
@@ -11,6 +12,10 @@ For every embedding m of an attack template A in the window:
 embedding m_B *would also accept*: some edge spec of B starts at u under m_B, admits type tau, and
 its destination constraint accepts v. The window score for A is the max contrast over embeddings,
 so a sanctioned look-alike elsewhere in the window can never mask a real attack.
+
+``history(m)`` is the weighted mean, over m's evidence, of how much the benign access history explains
+each logon (``src.scoring.history.AccessHistory.explanation``): routine logons explain the structure,
+new logons into rarely used hosts do not.
 """
 
 from __future__ import annotations
@@ -27,6 +32,9 @@ from src.matching.matcher import Embedding, PatternMatcher
 from src.matching.pattern import EdgeSpec, Pattern
 from src.refinement.kernel import color_histogram, containment
 from src.refinement.temporal import temporal_color_refinement
+from src.scoring.history import AccessHistory
+
+HISTORY_EXPLANATION = "benign access history"
 
 
 def risk_level(score: float) -> str:
@@ -150,12 +158,33 @@ def resolve_attack_edge_weight(edges: List[EdgeSpec], ev: EvidenceEdge, used: Se
 
 class ContrastiveScorer:
     def __init__(self, library: Dict[str, Pattern], profile: Optional[BenignProfile] = None,
-                 lam: float = DEFAULT_BENIGN_LAMBDA, alpha: float = DEFAULT_NOVELTY_ALPHA, use_benign: bool = True):
+                 lam: float = DEFAULT_BENIGN_LAMBDA, alpha: float = DEFAULT_NOVELTY_ALPHA, use_benign: bool = True,
+                 history: Optional[AccessHistory] = None):
         self.lib = library
         self.profile = profile
         self.lam = lam
         self.alpha = alpha
-        self.use_benign = use_benign
+        self.use_benign = use_benign          # role-based benign templates
+        self.history = history                # benign access history (None = not used)
+
+    def uses_history(self, attack: Pattern) -> bool:
+        return self.history is not None and self.history.active and attack.history != "none"
+
+    def contrast_enabled(self, attack: Pattern) -> bool:
+        """True if any benign explanation (templates or history) is applied to ``attack``."""
+        return self.use_benign or self.uses_history(attack)
+
+    def history_similarity(self, attack: Pattern, emb: Embedding) -> float:
+        """Weighted mean history explanation of the embedding's evidence (0 if history is not used)."""
+        if not self.uses_history(attack):
+            return 0.0
+        tot = cov = 0.0
+        used: Set[int] = set()
+        for ev in emb.evidence:
+            w = resolve_attack_edge_weight(attack.edges, ev, used)
+            tot += w
+            cov += w * self.history.explanation(ev.source, ev.destination, ev.event_type)
+        return cov / tot if tot else 0.0
 
     def explain_fraction(self, matcher: PatternMatcher, attack: Pattern, emb: Embedding,
                          benign: Pattern, bemb: Embedding) -> float:
@@ -186,7 +215,7 @@ class ContrastiveScorer:
         unbounded search would find, so the contrastive score may be overstated."""
         best, best_emb, best_name, exhaustive = 0.0, None, None, True
         nodes = set(emb.mapping.values())
-        for bname in attack.benign_counterparts:
+        for bname in (attack.benign_counterparts if self.use_benign else ()):
             b = self.lib.get(bname)
             if b is None:
                 continue
@@ -202,14 +231,25 @@ class ContrastiveScorer:
                         s = be.score * self.explain_fraction(matcher, attack, emb, b, be)
                         if s > best:
                             best, best_emb, best_name = s, be, bname
+        h = self.history_similarity(attack, emb)     # exact: no search involved
+        if h > best:
+            best, best_emb, best_name = h, None, HISTORY_EXPLANATION
         return best, best_emb, best_name, exhaustive
 
     def benign_similarity(self, matcher: PatternMatcher, attack: Pattern, emb: Embedding, cache: dict):
         return self.benign_search(matcher, attack, emb, cache)[:3]
 
-    def score_pattern(self, matcher: PatternMatcher, attack: Pattern, levels=None, cache=None) -> Optional[Detection]:
+    def score_pattern(self, matcher: PatternMatcher, attack: Pattern, levels=None, cache=None,
+                      benign_matcher: Optional[PatternMatcher] = None,
+                      restrict: Optional[Dict[str, Set[str]]] = None) -> Optional[Detection]:
+        """Best detection of ``attack`` (optionally with pattern nodes restricted to given hosts).
+
+        ``matcher`` searches the attack pattern; ``benign_matcher`` (default: ``matcher``) searches the
+        benign templates, so an attack searched on a history-pruned graph is still contrasted against
+        benign structure anywhere in the full window."""
         cache = {} if cache is None else cache
-        res = matcher.match(attack)
+        bm = benign_matcher or matcher
+        res = matcher.match(attack, restrict=restrict)
         if not res.embeddings:
             return None
         best: Optional[Detection] = None
@@ -218,8 +258,8 @@ class ContrastiveScorer:
             a_sim = emb.score
             if a_sim <= 0:
                 continue
-            if self.use_benign:
-                b_sim, b_emb, b_name, b_exh = self.benign_search(matcher, attack, emb, cache)
+            if self.contrast_enabled(attack):
+                b_sim, b_emb, b_name, b_exh = self.benign_search(bm, attack, emb, cache)
             else:
                 b_sim, b_emb, b_name, b_exh = 0.0, None, None, True
             internal = [v for v in emb.mapping.values() if matcher.ix.roles.get(v) not in ("external", "saas")]
@@ -242,6 +282,11 @@ class ContrastiveScorer:
         if best is not None:
             thr = 0.5 * best.score.contrastive_score
             # actors: hosts that initiated evidence, plus hosts taken over by remote logon
-            best.related_nodes = {x for c, e in scored if c >= thr and c > 0 for ev in e.evidence
-                                  for x in ([ev.source] + ([ev.destination] if ev.event_type == "auth_remote" else []))}
+            best.related_nodes = {x for c, e in scored if c >= thr and c > 0 for x in actors(e)}
         return best
+
+
+def actors(emb: Embedding) -> Set[str]:
+    """Hosts that initiated evidence, plus hosts taken over by remote logon."""
+    return {x for ev in emb.evidence
+            for x in ([ev.source] + ([ev.destination] if ev.event_type == "auth_remote" else []))}

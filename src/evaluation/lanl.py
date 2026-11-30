@@ -50,14 +50,19 @@ import numpy as np
 
 from src.core.config import (DEFAULT_MAX_BRANCHES, DEFAULT_MAX_EMBEDDINGS, DEFAULT_MAX_INDIVIDUALIZATIONS,
                              DEFAULT_SEARCH_BUDGET)
-from src.evaluation.baselines import DegreeZScore, RuleBaseline, WLHistogramAnomaly
-from src.evaluation.metrics import summarize, threshold_for_fpr
+from src.evaluation.baselines import DegreeZScore, NovelEdgeRarity, RuleBaseline, WLHistogramAnomaly
+from src.evaluation.metrics import ranking_metrics, summarize, threshold_for_fpr
 from src.graph.builder import infer_roles
 from src.ingestion.loaders import load_lanl_redteam, stream_lanl_auth_windows
+from src.matching.templates import template_library
 from src.pipeline import RefineMatch
 
 THR = 0.65
 FULL = "RefineMatch (full)"
+# Design period. The history contrast, the remote_logon_novel template and the host ranking were
+# designed after looking at hours < DEV_END_HOUR only (first 4 days: 7 of the 84 red-team hours).
+# Results on hours >= DEV_END_HOUR are reported separately as the held-out evaluation.
+DEV_END_HOUR = 100
 
 
 def _find(data: str, stem: str) -> str:
@@ -83,10 +88,11 @@ def _git_commit() -> Optional[str]:
 
 def methods(roles: Dict[str, str]) -> Dict[str, RefineMatch]:
     """Full system and one-component-off ablations, all with identical search budgets."""
-    kw = dict(known_roles=roles, threshold=THR, default_role="unknown")
+    kw = dict(known_roles=roles, threshold=THR, default_role="unknown", library=template_library(auth_log=True))
     return {
         FULL: RefineMatch(**kw),
-        "- no benign contrast": RefineMatch(use_benign=False, **kw),
+        "- no history contrast": RefineMatch(use_history=False, **kw),
+        "- no benign templates": RefineMatch(use_benign=False, **kw),
         "- no temporal order": RefineMatch(use_temporal=False, **kw),
         "- no TCR novelty term": RefineMatch(use_novelty=False, **kw),
         "- no individualization": RefineMatch(max_individualizations=0, **kw),
@@ -100,6 +106,42 @@ def episodes(rt_hours: List[int]) -> List[List[int]]:
             out[-1].append(h)
         else:
             out.append([h])
+    return out
+
+
+def host_ranking(rows: List[dict], key: str, thr: float) -> Dict[str, float]:
+    """(hour, computer) ranking over every computer active in each test hour, plus the red-team hosts.
+
+    Positives: red-team source/destination computers of that hour. A host no detection mentions scores
+    0. Reports tie-aware AUC and AP (ranking quality, threshold-free) and precision/recall of the
+    hosts at or above the method's alert threshold."""
+    pos, neg, n_zero, tp, fp, fn = [], [], 0, 0, 0, 0
+    for r in rows:
+        hs, truth = r["host_scores"].get(key, {}), set(r["redteam_hosts"])
+        pos += [hs.get(v, 0.0) for v in truth]
+        scored_neg = [x for v, x in hs.items() if v not in truth]
+        neg += scored_neg
+        n_zero += max(0, r.get("active_nonredteam_hosts", 0) - len(scored_neg))
+        pred = {v for v, x in hs.items() if x >= thr}
+        tp, fp, fn = tp + len(pred & truth), fp + len(pred - truth), fn + len(truth - pred)
+    out = ranking_metrics(pos, neg, n_zero)
+    p = tp / (tp + fp) if tp + fp else float("nan")
+    rec = tp / (tp + fn) if tp + fn else float("nan")
+    out.update(precision=p, recall=rec, f1=2 * p * rec / (p + rec) if (tp and p + rec) else 0.0,
+               tp=tp, fp=fp, fn=fn, alerts_per_hour=(tp + fp) / max(1, len(rows)))
+    return out
+
+
+def evaluate(rows: List[dict], eps: List[List[int]], names: List[str], thresholds: Dict[str, float], window: int,
+             first_event: Dict[int, int]) -> dict:
+    y = [r["attack"] for r in rows]
+    out = {"windows": len(rows), "attack_windows": sum(y), "episodes": len(eps),
+           "detectors": {}, "host_ranking": {}, "episode_level": {}}
+    for name in names:
+        out["detectors"][name] = summarize(y, [r["scores"][name] for r in rows], thresholds[name])
+        out["episode_level"][name] = episode_metrics(rows, eps, name, thresholds[name], window, first_event)
+        if any(name in r["host_scores"] for r in rows):
+            out["host_ranking"][name] = host_ranking(rows, name, thresholds[name])
     return out
 
 
@@ -147,6 +189,10 @@ def run(data: str, out: str, train_hours: int = 24, benign_test_hours: int = 48,
     if len(train) < train_hours:
         print(f"note: only {len(train)} red-team-free hours precede the first attack; using all of them")
     last_hour = (end_day * 86400 // window) if end_day else max(rt_hours) + 24 * 7
+    if end_day:   # a truncated run evaluates only the red-team hours it actually reads
+        rt_hours = [h for h in rt_hours if h < last_hour]
+        if not rt_hours:
+            raise ValueError(f"--end-day {end_day} ends before the first red-team event (hour {first_attack_hour})")
     rt_set = set(rt_hours)
     pool = [h for h in range(first_attack_hour, last_hour) if h not in rt_set]
     rng = np.random.default_rng(seed)
@@ -155,54 +201,52 @@ def run(data: str, out: str, train_hours: int = 24, benign_test_hours: int = 48,
     keep = lambda w: w in train or w in test
     print(f"train hours {len(train)}, test hours {len(test)} ({len(rt_hours)} with red-team activity)")
 
-    # ---------------------------------------------------------------- ingestion (one bounded pass)
-    t0 = time.time()
+    # ---------------------------------------------------------------- single streaming pass
+    # Training hours all precede the first test hour, so the detectors are fitted as soon as the first
+    # test hour arrives and every test hour is scored and discarded immediately: memory is bounded by
+    # the training hours plus one test hour, which keeps a full (unsubsampled) run feasible.
+    t_load = time.time()
     load_stats: Dict[str, int] = {}
     train_windows: List[list] = []
-    test_windows: Dict[int, list] = {}
     raw_counts: Dict[int, int] = {}
-    for w, evs in stream_lanl_auth_windows(auth_path, window, keep, rt, end=(last_hour + 1) * window,
-                                           stats=load_stats):
-        raw_counts[w] = len(evs)
-        if max_events and len(evs) > max_events:
-            # uniform, label-blind subsample (red-team events may be dropped too: no leakage)
-            idx = sorted(rng.choice(len(evs), size=max_events, replace=False))
-            evs = [evs[i] for i in idx]
-        (train_windows.append(evs) if w in train else test_windows.__setitem__(w, evs))
-        print(f"  read hour {w}: {len(evs):,} events  ({time.time() - t0:.0f}s)", flush=True)
-    load_seconds = time.time() - t0
-    rss_after_load = _peak_rss_mb()
-    missing_test = sorted(test - set(test_windows))
-    if missing_test:
-        print(f"note: {len(missing_test)} test hours have no usable events and are scored as empty windows")
-        for w in missing_test:
-            test_windows[w] = []
-
-    # ---------------------------------------------------------------- fit (training hours only)
-    t0 = time.time()
-    train_events = [e for w in train_windows for e in w]
-    roles = infer_roles(train_events, default_role="unknown")
-    models = methods(roles) if ablations else {FULL: methods(roles)[FULL]}
-    for m in models.values():
-        m.fit_baseline(train_windows)
-    baselines = [RuleBaseline(), DegreeZScore(), WLHistogramAnomaly(), WLHistogramAnomaly(temporal=True)]
-    for b in baselines:
-        b.fit(train_windows, roles)
-    thresholds = {name: THR for name in models}
-    for b in baselines:
-        thresholds[b.name] = 1.0 if isinstance(b, RuleBaseline) else \
-            threshold_for_fpr([b.score(wv) for wv in train_windows], 0.05)
-    fit_seconds = time.time() - t0
-
-    # ---------------------------------------------------------------- test
+    state: dict = {}
     rows, seconds = [], Counter()
     detections: List[dict] = []
-    for w in sorted(test_windows):
-        evs = test_windows[w]
+    score_seconds = 0.0
+
+    def fit() -> None:
+        t0 = time.time()
+        state["rss_after_train_load"] = _peak_rss_mb()
+        train_events = [e for wv in train_windows for e in wv]
+        roles = infer_roles(train_events, default_role="unknown")
+        models = methods(roles) if ablations else {FULL: methods(roles)[FULL]}
+        for m in models.values():
+            m.fit_baseline(train_windows)
+        baselines = [RuleBaseline(), DegreeZScore(), WLHistogramAnomaly(), WLHistogramAnomaly(temporal=True),
+                     NovelEdgeRarity()]
+        for b in baselines:
+            b.fit(train_windows, roles)
+        thresholds = {name: THR for name in models}
+        for b in baselines:
+            if isinstance(b, RuleBaseline):
+                thresholds[b.name] = 1.0
+            elif hasattr(b, "natural_threshold"):
+                thresholds[b.name] = b.natural_threshold
+            else:
+                thresholds[b.name] = threshold_for_fpr([b.score(wv) for wv in train_windows], 0.05)
+        state.update(roles=roles, models=models, baselines=baselines, thresholds=thresholds,
+                     fit_seconds=time.time() - t0)
+        train_windows.clear()                 # fitted state is all that is kept
+        print(f"fitted on {len(train_events):,} training events ({state['fit_seconds']:.0f}s); "
+              f"roles {dict(Counter(roles.values()))}", flush=True)
+
+    def score(w: int, evs: list) -> None:
+        models, baselines = state["models"], state["baselines"]
         truth = rt_hosts_by_hour.get(w, set())
         row = {"hour": w, "events": len(evs), "raw_events": raw_counts.get(w, 0), "attack": int(w in rt_set),
                "redteam_events": sum(1 for e in evs if (e.label or "").startswith("attack")), "redteam_hosts": sorted(truth),
-               "scores": {}, "alert_hosts": {}, "seconds": {}}
+               "scores": {}, "alert_hosts": {}, "host_scores": {}, "seconds": {},
+               "active_nonredteam_hosts": len({v for e in evs for v in (e.source, e.destination)} - truth)}
         for name, m in models.items():
             t = time.perf_counter()
             rep = m.analyze_window(evs, w * window, (w + 1) * window)
@@ -210,12 +254,19 @@ def run(data: str, out: str, train_hours: int = 24, benign_test_hours: int = 48,
             seconds[name] += dt
             row["scores"][name], row["seconds"][name] = rep.score, dt
             row["alert_hosts"][name] = sorted({v for d in rep.alerts for v in (d.related_nodes or set(d.nodes))})
+            hs: Dict[str, float] = {}
+            for d in rep.detections:
+                for v in (d.related_nodes or set(d.nodes)):
+                    if d.score.contrastive_score > hs.get(v, 0.0):
+                        hs[v] = d.score.contrastive_score
+            row["host_scores"][name] = {v: round(x, 6) for v, x in hs.items() if x > 0}
             if name == FULL:
+                roles_w = m.roles_for(evs)
                 for d in rep.alerts:
                     detections.append({
                         "hour": w, "window_is_attack": int(w in rt_set), "pattern": d.pattern.name,
                         "tactic": d.pattern.tactic, "nodes": d.nodes, "mapping": d.embedding.mapping,
-                        "roles": {v: m.roles_for(evs).get(v, "unknown") for v in d.nodes},
+                        "roles": {v: roles_w.get(v, "unknown") for v in d.nodes},
                         "contrastive_score": d.score.contrastive_score,
                         "attack_similarity": d.score.attack_similarity,
                         "benign_similarity": d.score.benign_similarity, "best_benign": d.score.best_benign,
@@ -231,12 +282,51 @@ def run(data: str, out: str, train_hours: int = 24, benign_test_hours: int = 48,
         for b in baselines:
             t = time.perf_counter()
             row["scores"][b.name] = b.score(evs)
+            if hasattr(b, "host_scores"):
+                row["host_scores"][b.name] = {v: round(x, 6) for v, x in b.host_scores(evs).items() if x > 0}
             dt = time.perf_counter() - t
             seconds[b.name] += dt
             row["seconds"][b.name] = dt
+        # unsupervised online update of the access history (after scoring: a window never explains itself)
+        for m in models.values():
+            m.observe(evs)
+        for b in baselines:
+            if hasattr(b, "observe"):
+                b.observe(evs)
         rows.append(row)
-        print(f"  hour {w}{' [RED TEAM]' if w in rt_set else ''}: full score {row['scores'][FULL]:.2f}, "
-              f"{len(row['alert_hosts'][FULL])} alert hosts, {row['seconds'][FULL]:.1f}s", flush=True)
+        print(f"  hour {w}{' [RED TEAM]' if w in rt_set else ''}: {len(evs):,} events, full score "
+              f"{row['scores'][FULL]:.2f}, {len(row['alert_hosts'][FULL])} alert hosts, "
+              f"{row['seconds'][FULL]:.1f}s", flush=True)
+
+    for w, evs in stream_lanl_auth_windows(auth_path, window, keep, rt, end=(last_hour + 1) * window,
+                                           stats=load_stats):
+        raw_counts[w] = len(evs)
+        if max_events and len(evs) > max_events:
+            # uniform, label-blind subsample (red-team events may be dropped too: no leakage)
+            idx = sorted(rng.choice(len(evs), size=max_events, replace=False))
+            evs = [evs[i] for i in idx]
+        if w in train:
+            train_windows.append(evs)
+            print(f"  read training hour {w}: {len(evs):,} events  ({time.time() - t_load:.0f}s)", flush=True)
+            continue
+        if "models" not in state:
+            fit()
+        t = time.time()
+        score(w, evs)
+        score_seconds += time.time() - t
+        del evs
+    if "models" not in state:
+        fit()
+    missing_test = sorted(test - {r["hour"] for r in rows})
+    if missing_test:
+        print(f"note: {len(missing_test)} test hours have no usable events and are scored as empty windows")
+        for w in missing_test:
+            score(w, [])
+    rows.sort(key=lambda r: r["hour"])
+    load_seconds = time.time() - t_load - score_seconds - state["fit_seconds"]
+    rss_after_load = state["rss_after_train_load"]
+    roles, models, baselines, thresholds = state["roles"], state["models"], state["baselines"], state["thresholds"]
+    fit_seconds = state["fit_seconds"]
 
     # ---------------------------------------------------------------- metrics
     y = [r["attack"] for r in rows]
@@ -248,11 +338,15 @@ def run(data: str, out: str, train_hours: int = 24, benign_test_hours: int = 48,
                     "auth_file": os.path.abspath(auth_path), "auth_bytes": os.path.getsize(auth_path),
                     "redteam_file": os.path.abspath(rt_path), "redteam_events": len(rt),
                     "is_real": "sample" not in os.path.basename(os.path.abspath(data))},
-        "split": {"method": "chronological", "train_hours": sorted(train), "test_hours": sorted(test_windows),
+        "split": {"method": "chronological", "train_hours": sorted(train), "test_hours": [r["hour"] for r in rows],
                   "red_team_hours": rt_hours, "benign_test_hours": sorted(benign_test),
                   "first_attack_hour": first_attack_hour, "window_seconds": window},
         "config": {"seed": seed, "threshold": THR, "max_events_per_window": max_events or None,
-                   "baseline_threshold_rule": "5% FPR on training hours (rules: natural threshold 1.0)",
+                   "baseline_threshold_rule": "5% FPR on training hours (rules: natural threshold 1.0; "
+                                              "novel-edge rarity: RefineMatch's 0.65)",
+                   "history": "learned from training hours, then updated online after each scored test hour "
+                              "(unsupervised; a window never explains itself)",
+                   "design_period_end_hour": DEV_END_HOUR,
                    "baseline_thresholds": thresholds, "default_role": "unknown",
                    "search_budget": DEFAULT_SEARCH_BUDGET, "max_individualizations": DEFAULT_MAX_INDIVIDUALIZATIONS,
                    "max_branches": DEFAULT_MAX_BRANCHES, "max_embeddings": DEFAULT_MAX_EMBEDDINGS,
@@ -264,8 +358,8 @@ def run(data: str, out: str, train_hours: int = 24, benign_test_hours: int = 48,
                   "episode": "maximal run of consecutive red-team hours"},
         "counts": {"test_windows": len(rows), "attack_windows": sum(y), "test_events": n_events,
                    "episodes": len(eps), "detections_full": len(detections)},
-        "detectors": {}, "host_level": {}, "episode_level": {}, "runtime": {},
-        "memory": {"peak_rss_mb_after_load": rss_after_load},
+        "detectors": {}, "host_level": {}, "host_ranking": {}, "episode_level": {}, "runtime": {},
+        "memory": {"peak_rss_mb_after_training_load": rss_after_load},
         "windows": rows, "detections": detections[:200],
     }
     for name in list(models) + [b.name for b in baselines]:
@@ -276,6 +370,12 @@ def run(data: str, out: str, train_hours: int = 24, benign_test_hours: int = 48,
                                 "events_per_second": n_events / seconds[name] if seconds[name] else None}
     for name in models:
         res["host_level"][name] = host_metrics(rows, name)
+    names = list(models) + [b.name for b in baselines]
+    res["host_ranking"] = evaluate(rows, eps, names, thresholds, window, first_event)["host_ranking"]
+    held = [r for r in rows if r["hour"] >= DEV_END_HOUR]
+    res["heldout"] = evaluate(held, [ep for ep in eps if ep[0] >= DEV_END_HOUR], names, thresholds, window,
+                              first_event)
+    res["heldout"]["from_hour"] = DEV_END_HOUR
     res["memory"]["peak_rss_mb"] = _peak_rss_mb()
     res["runtime"]["load_seconds"], res["runtime"]["fit_seconds"] = load_seconds, fit_seconds
     res["runtime"]["wall_seconds"] = time.time() - t_start
@@ -321,6 +421,25 @@ def render_report(res: dict) -> str:
     for n, m in res["episode_level"].items():
         L.append(f"| {n} | {m['detected']}/{m['episodes']} | {_f(m['recall'])} | {_f(m['median_latency_s'], 0)} | "
                  f"{_f(m['max_latency_s'], 0)} |")
+    if res.get("host_ranking"):
+        L += ["", "## Host ranking ((hour, computer) pairs over every active computer; threshold-free)", "",
+              "| Method | Host AUC | Host AP | Precision | Recall | Alerts/hour | TP | FP | FN |",
+              "|---|---|---|---|---|---|---|---|---|"]
+        for n, m in res["host_ranking"].items():
+            L.append(f"| {n} | {_f(m['auc'], 3)} | {_f(m['ap'], 4)} | {_f(m['precision'], 3)} | {_f(m['recall'])} | "
+                     f"{_f(m['alerts_per_hour'], 1)} | {m['tp']} | {m['fp']} | {m['fn']} |")
+    H = res.get("heldout")
+    if H and H["windows"]:
+        L += ["", f"## Held-out evaluation (hours >= {H['from_hour']}; not looked at while designing)", "",
+              f"{H['windows']} hours ({H['attack_windows']} with red-team events, {H['episodes']} episodes).", "",
+              "| Method | Window AUC | Window FPR | Window recall | Host AUC | Host AP | Host precision | "
+              "Host recall | Episodes |", "|---|---|---|---|---|---|---|---|---|"]
+        for n, m in H["detectors"].items():
+            hr, ep = H["host_ranking"].get(n), H["episode_level"][n]
+            L.append(f"| {n} | {_f(m['auc'], 3)} | {_f(m['fpr'])} | {_f(m['recall'])} | "
+                     f"{_f(hr['auc'], 3) if hr else '–'} | {_f(hr['ap'], 4) if hr else '–'} | "
+                     f"{_f(hr['precision'], 3) if hr else '–'} | {_f(hr['recall']) if hr else '–'} | "
+                     f"{ep['detected']}/{ep['episodes']} |")
     ing = res["ingestion"]
     L += ["", "## Data and resources", "",
           f"- Rows read {ing.get('rows', 0):,}; kept {ing.get('kept', 0):,}; outside the selected hours "

@@ -11,12 +11,14 @@ _Status as of 2026-11-29, after merging the colleague's correctness phase and cl
 | Periodicity search | Exact and insertion-monotone below 400 events; flagged above | brute-force regression test |
 | Robustness certificate | Sound in the fixed-timestamp / fixed-role model: 0 violations in 141 attacks | E4 |
 | Synthetic evaluation (E1–E9) | Complete | `results/report.md` |
-| Real-data evaluation | **Harness ready, not yet run** (LANL files not downloaded) | `src/evaluation/lanl.py` |
+| Real-data evaluation | **LANL done (full, held-out): negative result** | `results/lanl/report.md` |
 | Dashboard | Shows real detections, certificates and synthetic results | `app/dashboard.py` |
 
 **What we can honestly claim today:** each mechanism works and matters *on synthetic data*. Removing benign contrast raises FPR from 0.00 to 0.74, and removing temporal order raises it to 0.17. Certificates are sound under their threat model. Incremental TCR is about 140× faster than recomputing WL.
 
-**What we cannot claim yet:** anything about real-world detection performance.
+**What LANL showed (held-out days):** RefineMatch ranks red-team hosts above chance (host AUC 0.59), but a simple novel-edge rarity heuristic does better (0.83), and every method except the per-host z-score alerts in every hour. Only the benign access history matters on LANL; the role-based benign templates, temporal order and individualization have no effect there.
+
+**What we cannot claim:** better real-world detection than simple baselines.
 
 ## 2. What reviewers will challenge (in order of severity)
 
@@ -30,9 +32,8 @@ _Status as of 2026-11-29, after merging the colleague's correctness phase and cl
 ## 3. Roadmap
 
 ### P0: required for any submission
-- [ ] **Download LANL** (`auth.txt.gz`, `redteam.txt.gz`). This step is the user's; the harness is ready.
-- [ ] Run `python -m src.evaluation.lanl` (first subsampled, then full).
-- [ ] Run LANL ablations: no benign contrast, no temporal order, no novelty, no individualization.
+- [x] Download LANL and run the full evaluation with ablations (held-out hours ≥ 100).
+- [ ] **Decide the paper's angle given the negative LANL result.** Options: reposition on verifiable, explainable alerts with competitive (not superior) detection; make the ranking score-based instead of top-k so it at least matches the rarity heuristic (needs a fresh held-out split, e.g. LANL days 31–58 or OpTC); or report it as a negative-result / lessons paper.
 - [ ] Keep unknown roles `unknown` and report how many hosts have each role.
 - [ ] Add an Euler-protocol evaluation and a GNN link-prediction baseline.
 - [ ] Report negative results honestly. If RefineMatch loses on some metric, say where and why.
@@ -54,7 +55,7 @@ The closest prior work is POIROT (graph alignment to threat-intelligence pattern
 
 | Claim | Supporting experiment |
 |---|---|
-| Benign-template contrast suppresses look-alike false positives | E1/E2 ablation, **must replicate on LANL** |
+| Benign-template contrast suppresses look-alike false positives | E1/E2 ablation; **did not replicate on LANL** (no effect without roles) |
 | Detections come with independently verifiable certificates | E7 (verification and tamper detection) |
 | Certified lower bounds on evasion cost | E4 (0 soundness violations) |
 | Streaming TCR stays exact incrementally | E5 (≈140× vs recomputing WL) |

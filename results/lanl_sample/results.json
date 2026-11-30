@@ -54,24 +54,28 @@
     "seed": 0,
     "threshold": 0.65,
     "max_events_per_window": null,
-    "baseline_threshold_rule": "5% FPR on training hours (rules: natural threshold 1.0)",
+    "baseline_threshold_rule": "5% FPR on training hours (rules: natural threshold 1.0; novel-edge rarity: RefineMatch's 0.65)",
+    "history": "learned from training hours, then updated online after each scored test hour (unsupervised; a window never explains itself)",
+    "design_period_end_hour": 100,
     "baseline_thresholds": {
       "RefineMatch (full)": 0.65,
-      "- no benign contrast": 0.65,
+      "- no history contrast": 0.65,
+      "- no benign templates": 0.65,
       "- no temporal order": 0.65,
       "- no TCR novelty term": 0.65,
       "- no individualization": 0.65,
       "Threshold rules (Sigma-style)": 1.0,
       "Per-host z-score": 0.3765263997418368,
       "WL-histogram anomaly (UNICORN-style)": 1.1102230246251568e-16,
-      "TCR-histogram anomaly": 1.1102230246251568e-16
+      "TCR-histogram anomaly": 1.1102230246251568e-16,
+      "Novel-edge rarity (heuristic)": 0.65
     },
     "default_role": "unknown",
     "search_budget": 5000,
     "max_individualizations": 3,
     "max_branches": 64,
     "max_embeddings": 16,
-    "git_commit": "52ca3b56013c2657f572590ec00dff76af4cd7f3",
+    "git_commit": "691fb8b797e7d0f521bc189c2d95ed4cab619782",
     "python": "3.13.13",
     "platform": "macOS-27.2.1-arm64-arm-64bit-Mach-O"
   },
@@ -85,7 +89,7 @@
     "failure": 0,
     "unsupported_type": 0,
     "out_of_order": 0,
-    "seconds": 0.00494694709777832
+    "seconds": 0.010151386260986328
   },
   "roles": {
     "unknown": 50,
@@ -101,23 +105,23 @@
     "attack_windows": 4,
     "test_events": 1199,
     "episodes": 3,
-    "detections_full": 7
+    "detections_full": 24
   },
   "detectors": {
     "RefineMatch (full)": {
       "threshold": 0.65,
-      "precision": 0.8,
-      "recall": 1.0,
-      "f1": 0.888888888888889,
-      "fpr": 0.125,
-      "tp": 4,
-      "fp": 1,
-      "fn": 0,
-      "tn": 7,
-      "auc": 0.890625,
-      "ap": 0.8041666666666667
+      "precision": 0.6,
+      "recall": 0.75,
+      "f1": 0.6666666666666665,
+      "fpr": 0.25,
+      "tp": 3,
+      "fp": 2,
+      "fn": 1,
+      "tn": 6,
+      "auc": 0.859375,
+      "ap": 0.7708333333333333
     },
-    "- no benign contrast": {
+    "- no history contrast": {
       "threshold": 0.65,
       "precision": 0.8,
       "recall": 1.0,
@@ -129,45 +133,58 @@
       "tn": 7,
       "auc": 0.890625,
       "ap": 0.8041666666666667
+    },
+    "- no benign templates": {
+      "threshold": 0.65,
+      "precision": 0.6,
+      "recall": 0.75,
+      "f1": 0.6666666666666665,
+      "fpr": 0.25,
+      "tp": 3,
+      "fp": 2,
+      "fn": 1,
+      "tn": 6,
+      "auc": 0.859375,
+      "ap": 0.7708333333333333
     },
     "- no temporal order": {
       "threshold": 0.65,
-      "precision": 0.8,
-      "recall": 1.0,
-      "f1": 0.888888888888889,
-      "fpr": 0.125,
-      "tp": 4,
-      "fp": 1,
-      "fn": 0,
-      "tn": 7,
-      "auc": 0.890625,
-      "ap": 0.8041666666666667
+      "precision": 0.6,
+      "recall": 0.75,
+      "f1": 0.6666666666666665,
+      "fpr": 0.25,
+      "tp": 3,
+      "fp": 2,
+      "fn": 1,
+      "tn": 6,
+      "auc": 0.859375,
+      "ap": 0.7708333333333333
     },
     "- no TCR novelty term": {
       "threshold": 0.65,
-      "precision": 0.8,
-      "recall": 1.0,
-      "f1": 0.888888888888889,
-      "fpr": 0.125,
-      "tp": 4,
-      "fp": 1,
-      "fn": 0,
-      "tn": 7,
-      "auc": 0.9375,
-      "ap": 1.0
+      "precision": 0.6,
+      "recall": 0.75,
+      "f1": 0.6666666666666665,
+      "fpr": 0.25,
+      "tp": 3,
+      "fp": 2,
+      "fn": 1,
+      "tn": 6,
+      "auc": 0.84375,
+      "ap": 0.8541666666666666
     },
     "- no individualization": {
       "threshold": 0.65,
-      "precision": 0.75,
+      "precision": 0.6,
       "recall": 0.75,
-      "f1": 0.75,
-      "fpr": 0.125,
+      "f1": 0.6666666666666665,
+      "fpr": 0.25,
       "tp": 3,
-      "fp": 1,
+      "fp": 2,
       "fn": 1,
-      "tn": 7,
+      "tn": 6,
       "auc": 0.859375,
-      "ap": 0.8041666666666667
+      "ap": 0.7708333333333333
     },
     "Threshold rules (Sigma-style)": {
       "threshold": 1.0,
@@ -220,10 +237,31 @@
       "tn": 0,
       "auc": 0.375,
       "ap": 0.3179563492063492
+    },
+    "Novel-edge rarity (heuristic)": {
+      "threshold": 0.65,
+      "precision": 0.6,
+      "recall": 0.75,
+      "f1": 0.6666666666666665,
+      "fpr": 0.25,
+      "tp": 3,
+      "fp": 2,
+      "fn": 1,
+      "tn": 6,
+      "auc": 0.84375,
+      "ap": 0.8541666666666666
     }
   },
   "host_level": {
     "RefineMatch (full)": {
+      "precision": 0.3,
+      "recall": 0.5625,
+      "f1": 0.3913043478260869,
+      "tp": 9,
+      "fp": 21,
+      "fn": 7
+    },
+    "- no history contrast": {
       "precision": 0.43243243243243246,
       "recall": 1.0,
       "f1": 0.6037735849056604,
@@ -231,74 +269,187 @@
       "fp": 21,
       "fn": 0
     },
-    "- no benign contrast": {
-      "precision": 0.43243243243243246,
-      "recall": 1.0,
-      "f1": 0.6037735849056604,
-      "tp": 16,
+    "- no benign templates": {
+      "precision": 0.3,
+      "recall": 0.5625,
+      "f1": 0.3913043478260869,
+      "tp": 9,
       "fp": 21,
-      "fn": 0
+      "fn": 7
     },
     "- no temporal order": {
-      "precision": 0.43243243243243246,
-      "recall": 1.0,
-      "f1": 0.6037735849056604,
-      "tp": 16,
+      "precision": 0.3,
+      "recall": 0.5625,
+      "f1": 0.3913043478260869,
+      "tp": 9,
       "fp": 21,
-      "fn": 0
+      "fn": 7
     },
     "- no TCR novelty term": {
+      "precision": 0.3,
+      "recall": 0.5625,
+      "f1": 0.3913043478260869,
+      "tp": 9,
+      "fp": 21,
+      "fn": 7
+    },
+    "- no individualization": {
+      "precision": 0.3,
+      "recall": 0.5625,
+      "f1": 0.3913043478260869,
+      "tp": 9,
+      "fp": 21,
+      "fn": 7
+    }
+  },
+  "host_ranking": {
+    "RefineMatch (full)": {
+      "auc": 0.8726679104477612,
+      "ap": 0.38187588555235613,
+      "positives": 16,
+      "negatives": 335,
+      "precision": 0.3,
+      "recall": 0.5625,
+      "f1": 0.3913043478260869,
+      "tp": 9,
+      "fp": 21,
+      "fn": 7,
+      "alerts_per_hour": 2.5
+    },
+    "- no history contrast": {
+      "auc": 0.9582089552238806,
+      "ap": 0.39215686274509803,
+      "positives": 16,
+      "negatives": 335,
       "precision": 0.43243243243243246,
       "recall": 1.0,
       "f1": 0.6037735849056604,
       "tp": 16,
       "fp": 21,
-      "fn": 0
+      "fn": 0,
+      "alerts_per_hour": 3.0833333333333335
+    },
+    "- no benign templates": {
+      "auc": 0.8726679104477612,
+      "ap": 0.38187588555235613,
+      "positives": 16,
+      "negatives": 335,
+      "precision": 0.3,
+      "recall": 0.5625,
+      "f1": 0.3913043478260869,
+      "tp": 9,
+      "fp": 21,
+      "fn": 7,
+      "alerts_per_hour": 2.5
+    },
+    "- no temporal order": {
+      "auc": 0.8716417910447761,
+      "ap": 0.3791877648495296,
+      "positives": 16,
+      "negatives": 335,
+      "precision": 0.3,
+      "recall": 0.5625,
+      "f1": 0.3913043478260869,
+      "tp": 9,
+      "fp": 21,
+      "fn": 7,
+      "alerts_per_hour": 2.5
+    },
+    "- no TCR novelty term": {
+      "auc": 0.8684701492537313,
+      "ap": 0.28142945698092764,
+      "positives": 16,
+      "negatives": 335,
+      "precision": 0.3,
+      "recall": 0.5625,
+      "f1": 0.3913043478260869,
+      "tp": 9,
+      "fp": 21,
+      "fn": 7,
+      "alerts_per_hour": 2.5
     },
     "- no individualization": {
-      "precision": 0.4117647058823529,
-      "recall": 0.4375,
-      "f1": 0.42424242424242425,
-      "tp": 7,
-      "fp": 10,
-      "fn": 9
+      "auc": 0.8726679104477612,
+      "ap": 0.38187588555235613,
+      "positives": 16,
+      "negatives": 335,
+      "precision": 0.3,
+      "recall": 0.5625,
+      "f1": 0.3913043478260869,
+      "tp": 9,
+      "fp": 21,
+      "fn": 7,
+      "alerts_per_hour": 2.5
+    },
+    "Per-host z-score": {
+      "auc": 0.8223880597014925,
+      "ap": 0.3352441277715905,
+      "positives": 16,
+      "negatives": 335,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "tp": 0,
+      "fp": 3,
+      "fn": 16,
+      "alerts_per_hour": 0.25
+    },
+    "Novel-edge rarity (heuristic)": {
+      "auc": 0.8694029850746269,
+      "ap": 0.2851455108511561,
+      "positives": 16,
+      "negatives": 335,
+      "precision": 0.32142857142857145,
+      "recall": 0.5625,
+      "f1": 0.40909090909090917,
+      "tp": 9,
+      "fp": 19,
+      "fn": 7,
+      "alerts_per_hour": 2.3333333333333335
     }
   },
   "episode_level": {
     "RefineMatch (full)": {
       "episodes": 3,
+      "detected": 2,
+      "recall": 0.6666666666666666,
+      "median_latency_s": 3138.0,
+      "max_latency_s": 3155.0
+    },
+    "- no history contrast": {
+      "episodes": 3,
       "detected": 3,
       "recall": 1.0,
       "median_latency_s": 3121.0,
       "max_latency_s": 3155.0
     },
-    "- no benign contrast": {
+    "- no benign templates": {
       "episodes": 3,
-      "detected": 3,
-      "recall": 1.0,
-      "median_latency_s": 3121.0,
+      "detected": 2,
+      "recall": 0.6666666666666666,
+      "median_latency_s": 3138.0,
       "max_latency_s": 3155.0
     },
     "- no temporal order": {
       "episodes": 3,
-      "detected": 3,
-      "recall": 1.0,
-      "median_latency_s": 3121.0,
+      "detected": 2,
+      "recall": 0.6666666666666666,
+      "median_latency_s": 3138.0,
       "max_latency_s": 3155.0
     },
     "- no TCR novelty term": {
       "episodes": 3,
-      "detected": 3,
-      "recall": 1.0,
-      "median_latency_s": 3121.0,
+      "detected": 2,
+      "recall": 0.6666666666666666,
+      "median_latency_s": 3138.0,
       "max_latency_s": 3155.0
     },
     "- no individualization": {
       "episodes": 3,
-      "detected": 3,
-      "recall": 1.0,
-      "median_latency_s": 3155.0,
-      "max_latency_s": 6721.0
+      "detected": 2,
+      "recall": 0.6666666666666666,
+      "median_latency_s": 3138.0,
+      "max_latency_s": 3155.0
     },
     "Threshold rules (Sigma-style)": {
       "episodes": 3,
@@ -327,61 +478,78 @@
       "recall": 1.0,
       "median_latency_s": 3121.0,
       "max_latency_s": 3155.0
+    },
+    "Novel-edge rarity (heuristic)": {
+      "episodes": 3,
+      "detected": 2,
+      "recall": 0.6666666666666666,
+      "median_latency_s": 3138.0,
+      "max_latency_s": 3155.0
     }
   },
   "runtime": {
     "RefineMatch (full)": {
-      "seconds_total": 0.04594799905316904,
-      "ms_per_window": 3.82899992109742,
-      "events_per_second": 26094.716303370882
+      "seconds_total": 0.04209595907013863,
+      "ms_per_window": 3.5079965891782194,
+      "events_per_second": 28482.54384707742
     },
-    "- no benign contrast": {
-      "seconds_total": 0.02344858302967623,
-      "ms_per_window": 1.9540485858063523,
-      "events_per_second": 51133.15369557985
+    "- no history contrast": {
+      "seconds_total": 0.045600498997373506,
+      "ms_per_window": 3.8000415831144587,
+      "events_per_second": 26293.571920541042
+    },
+    "- no benign templates": {
+      "seconds_total": 0.022049249964766204,
+      "ms_per_window": 1.8374374970638503,
+      "events_per_second": 54378.26692136707
     },
     "- no temporal order": {
-      "seconds_total": 0.04615358298178762,
-      "ms_per_window": 3.8461319151489683,
-      "events_per_second": 25978.481464226297
+      "seconds_total": 0.041665209020720795,
+      "ms_per_window": 3.472100751726733,
+      "events_per_second": 28777.006720492333
     },
     "- no TCR novelty term": {
-      "seconds_total": 0.04064787400420755,
-      "ms_per_window": 3.3873228336839625,
-      "events_per_second": 29497.23766305438
+      "seconds_total": 0.035902083007385954,
+      "ms_per_window": 2.991840250615496,
+      "events_per_second": 33396.39094905261
     },
     "- no individualization": {
-      "seconds_total": 0.033803039987105876,
-      "ms_per_window": 2.81691999892549,
-      "events_per_second": 35470.1825769918
+      "seconds_total": 0.04168866702821106,
+      "ms_per_window": 3.4740555856842548,
+      "events_per_second": 28760.814040627087
     },
     "Threshold rules (Sigma-style)": {
-      "seconds_total": 0.00019074903684668243,
-      "ms_per_window": 0.015895753070556868,
-      "events_per_second": 6285746.024310023
+      "seconds_total": 0.00017429099534638226,
+      "ms_per_window": 0.014524249612198522,
+      "events_per_second": 6879299.745905591
     },
     "Per-host z-score": {
-      "seconds_total": 0.002117498981533572,
-      "ms_per_window": 0.176458248461131,
-      "events_per_second": 566234.0385786818
+      "seconds_total": 0.003701999958138913,
+      "ms_per_window": 0.30849999651157606,
+      "events_per_second": 323878.9879951179
     },
     "WL-histogram anomaly (UNICORN-style)": {
-      "seconds_total": 0.0051267920061945915,
-      "ms_per_window": 0.4272326671828826,
-      "events_per_second": 233869.44478170254
+      "seconds_total": 0.004828914999961853,
+      "ms_per_window": 0.4024095833301544,
+      "events_per_second": 248295.94225814118
     },
     "TCR-histogram anomaly": {
-      "seconds_total": 0.014240707008866593,
-      "ms_per_window": 1.1867255840722162,
-      "events_per_second": 84195.25794986688
+      "seconds_total": 0.013721793045988306,
+      "ms_per_window": 1.1434827538323589,
+      "events_per_second": 87379.2510921551
     },
-    "load_seconds": 0.00494694709777832,
-    "fit_seconds": 0.06576418876647949,
-    "wall_seconds": 0.31918883323669434
+    "Novel-edge rarity (heuristic)": {
+      "seconds_total": 9.074996341951191e-05,
+      "ms_per_window": 0.0075624969516259926,
+      "events_per_second": 13212126.537807574
+    },
+    "load_seconds": 0.010151386260986328,
+    "fit_seconds": 0.07055497169494629,
+    "wall_seconds": 0.3598031997680664
   },
   "memory": {
-    "peak_rss_mb_after_load": 58.834944,
-    "peak_rss_mb": 60.063744
+    "peak_rss_mb_after_training_load": 57.147392,
+    "peak_rss_mb": 58.294272
   },
   "windows": [
     {
@@ -398,17 +566,28 @@
       ],
       "scores": {
         "RefineMatch (full)": 0.95,
-        "- no benign contrast": 0.95,
+        "- no history contrast": 0.95,
+        "- no benign templates": 0.95,
         "- no temporal order": 0.95,
         "- no TCR novelty term": 1.0,
-        "- no individualization": 0.555,
+        "- no individualization": 0.95,
         "Threshold rules (Sigma-style)": 1.0,
         "Per-host z-score": 0.2550174336839981,
         "WL-histogram anomaly (UNICORN-style)": 0.013712696059410612,
-        "TCR-histogram anomaly": 0.08840224428587462
+        "TCR-histogram anomaly": 0.08840224428587462,
+        "Novel-edge rarity (heuristic)": 1.0
       },
       "alert_hosts": {
         "RefineMatch (full)": [
+          "HD01",
+          "WS003",
+          "WS004",
+          "WS006",
+          "WS026",
+          "WS027",
+          "WS034"
+        ],
+        "- no history contrast": [
           "HD01",
           "SRV00",
           "SRV01",
@@ -419,10 +598,8 @@
           "WS027",
           "WS034"
         ],
-        "- no benign contrast": [
+        "- no benign templates": [
           "HD01",
-          "SRV00",
-          "SRV01",
           "WS003",
           "WS004",
           "WS006",
@@ -432,8 +609,6 @@
         ],
         "- no temporal order": [
           "HD01",
-          "SRV00",
-          "SRV01",
           "WS003",
           "WS004",
           "WS006",
@@ -443,8 +618,6 @@
         ],
         "- no TCR novelty term": [
           "HD01",
-          "SRV00",
-          "SRV01",
           "WS003",
           "WS004",
           "WS006",
@@ -452,19 +625,148 @@
           "WS027",
           "WS034"
         ],
-        "- no individualization": []
+        "- no individualization": [
+          "HD01",
+          "WS003",
+          "WS004",
+          "WS006",
+          "WS026",
+          "WS027",
+          "WS034"
+        ]
+      },
+      "host_scores": {
+        "RefineMatch (full)": {
+          "WS006": 0.95,
+          "WS027": 0.95,
+          "WS034": 0.95,
+          "WS026": 0.95,
+          "WS004": 0.95,
+          "WS003": 0.925,
+          "HD01": 0.925
+        },
+        "- no history contrast": {
+          "SRV00": 0.95,
+          "WS004": 0.95,
+          "SRV01": 0.95,
+          "WS026": 0.95,
+          "HD01": 0.95,
+          "WS027": 0.95,
+          "WS006": 0.95,
+          "WS003": 0.95,
+          "WS034": 0.95
+        },
+        "- no benign templates": {
+          "WS006": 0.95,
+          "WS027": 0.95,
+          "WS034": 0.95,
+          "WS026": 0.95,
+          "WS004": 0.95,
+          "WS003": 0.925,
+          "HD01": 0.925
+        },
+        "- no temporal order": {
+          "WS006": 0.95,
+          "WS027": 0.95,
+          "WS034": 0.95,
+          "WS026": 0.95,
+          "WS004": 0.95,
+          "WS003": 0.925,
+          "HD01": 0.925,
+          "SRV01": 0.59037
+        },
+        "- no TCR novelty term": {
+          "WS006": 1.0,
+          "WS027": 1.0,
+          "WS034": 1.0,
+          "WS003": 1.0,
+          "HD01": 1.0,
+          "WS026": 1.0,
+          "WS004": 1.0
+        },
+        "- no individualization": {
+          "WS006": 0.95,
+          "WS027": 0.95,
+          "WS034": 0.95,
+          "WS026": 0.95,
+          "WS004": 0.95,
+          "WS003": 0.925,
+          "HD01": 0.925
+        },
+        "Per-host z-score": {
+          "WS004": 0.255017,
+          "SRV04": 0.015405,
+          "WS036": 0.015405,
+          "WS031": 0.015405,
+          "WS002": 0.062661,
+          "WS020": 0.015405,
+          "WS030": 0.062661,
+          "WS022": 0.062661,
+          "WS017": 0.062661,
+          "WS029": 0.062661,
+          "WS010": 0.015405,
+          "WS014": 0.015405,
+          "WS024": 0.113753,
+          "WS019": 0.113753,
+          "WS018": 0.015405,
+          "WS037": 0.015405,
+          "WS001": 0.015405,
+          "WS038": 0.015405,
+          "WS016": 0.113753,
+          "SRV01": 0.015405,
+          "WS005": 0.015405,
+          "WS026": 0.255017,
+          "WS006": 0.255017,
+          "WS000": 0.015405,
+          "SRV03": 0.015405,
+          "WS039": 0.015405,
+          "WS033": 0.113753,
+          "WS003": 0.015405,
+          "WS012": 0.113753,
+          "WS011": 0.113753,
+          "WS023": 0.113753,
+          "WS013": 0.015405,
+          "WS027": 0.255017,
+          "WS035": 0.015405,
+          "WS009": 0.113753,
+          "WS021": 0.113753,
+          "SRV02": 0.015405,
+          "SRV00": 0.015405,
+          "WS034": 0.255017,
+          "WS008": 0.113753,
+          "SRV05": 0.062661,
+          "WS015": 0.015405,
+          "WS007": 0.015405,
+          "WS032": 0.015405,
+          "HD01": 0.255017,
+          "WS028": 0.015405,
+          "WS025": 0.015405
+        },
+        "Novel-edge rarity (heuristic)": {
+          "WS006": 1.0,
+          "WS027": 1.0,
+          "WS026": 1.0,
+          "SRV01": 0.36907,
+          "WS034": 1.0,
+          "WS004": 1.0,
+          "HD01": 1.0,
+          "WS003": 1.0
+        }
       },
       "seconds": {
-        "RefineMatch (full)": 0.00880858299206011,
-        "- no benign contrast": 0.003962041984777898,
-        "- no temporal order": 0.008625624992419034,
-        "- no TCR novelty term": 0.007821832987247035,
-        "- no individualization": 0.005531417002202943,
-        "Threshold rules (Sigma-style)": 2.7667003450915217e-05,
-        "Per-host z-score": 0.00029537497903220356,
-        "WL-histogram anomaly (UNICORN-style)": 0.0007415000000037253,
-        "TCR-histogram anomaly": 0.0019390829838812351
-      }
+        "RefineMatch (full)": 0.008173500013072044,
+        "- no history contrast": 0.008635625010356307,
+        "- no benign templates": 0.0035749999806284904,
+        "- no temporal order": 0.007981665985425934,
+        "- no TCR novelty term": 0.007137125008739531,
+        "- no individualization": 0.007937625021440908,
+        "Threshold rules (Sigma-style)": 2.6249996153637767e-05,
+        "Per-host z-score": 0.0005268749955575913,
+        "WL-histogram anomaly (UNICORN-style)": 0.0007080830109771341,
+        "TCR-histogram anomaly": 0.0019105829996988177,
+        "Novel-edge rarity (heuristic)": 1.77919864654541e-05
+      },
+      "active_nonredteam_hosts": 46
     },
     {
       "hour": 13,
@@ -480,17 +782,32 @@
       ],
       "scores": {
         "RefineMatch (full)": 0.975,
-        "- no benign contrast": 0.975,
+        "- no history contrast": 0.975,
+        "- no benign templates": 0.975,
         "- no temporal order": 0.975,
         "- no TCR novelty term": 1.0,
         "- no individualization": 0.975,
         "Threshold rules (Sigma-style)": 1.0,
         "Per-host z-score": 0.45051865738649277,
         "WL-histogram anomaly (UNICORN-style)": 0.5068575312083003,
-        "TCR-histogram anomaly": 0.0977091437177966
+        "TCR-histogram anomaly": 0.0977091437177966,
+        "Novel-edge rarity (heuristic)": 1.0
       },
       "alert_hosts": {
         "RefineMatch (full)": [
+          "ADM02",
+          "HD01",
+          "JUMP01",
+          "SRV02",
+          "SRV04",
+          "WS000",
+          "WS014",
+          "WS015",
+          "WS020",
+          "WS025",
+          "WS026"
+        ],
+        "- no history contrast": [
           "ADM02",
           "HD01",
           "JUMP01",
@@ -504,13 +821,12 @@
           "WS025",
           "WS026"
         ],
-        "- no benign contrast": [
+        "- no benign templates": [
           "ADM02",
           "HD01",
           "JUMP01",
-          "SRV00",
-          "SRV01",
           "SRV02",
+          "SRV04",
           "WS000",
           "WS014",
           "WS015",
@@ -522,9 +838,8 @@
           "ADM02",
           "HD01",
           "JUMP01",
-          "SRV00",
-          "SRV01",
           "SRV02",
+          "SRV04",
           "WS000",
           "WS014",
           "WS015",
@@ -536,9 +851,8 @@
           "ADM02",
           "HD01",
           "JUMP01",
-          "SRV00",
-          "SRV01",
           "SRV02",
+          "SRV04",
           "WS000",
           "WS014",
           "WS015",
@@ -548,22 +862,183 @@
         ],
         "- no individualization": [
           "ADM02",
+          "HD01",
           "JUMP01",
-          "SRV01",
-          "SRV02"
+          "SRV02",
+          "SRV04",
+          "WS000",
+          "WS014",
+          "WS015",
+          "WS020",
+          "WS025",
+          "WS026"
         ]
       },
+      "host_scores": {
+        "RefineMatch (full)": {
+          "JUMP01": 0.975,
+          "SRV02": 0.975,
+          "SRV04": 0.975,
+          "WS026": 0.95,
+          "WS014": 0.95,
+          "WS000": 0.95,
+          "WS020": 0.95,
+          "WS025": 0.95,
+          "WS015": 0.925,
+          "HD01": 0.925,
+          "ADM02": 0.78,
+          "SRV01": 0.316398
+        },
+        "- no history contrast": {
+          "SRV01": 0.975,
+          "SRV00": 0.975,
+          "WS020": 0.975,
+          "WS026": 0.975,
+          "HD01": 0.975,
+          "SRV02": 0.975,
+          "JUMP01": 0.975,
+          "WS014": 0.975,
+          "ADM02": 0.975,
+          "WS000": 0.975,
+          "WS015": 0.975,
+          "WS025": 0.975
+        },
+        "- no benign templates": {
+          "JUMP01": 0.975,
+          "SRV02": 0.975,
+          "SRV04": 0.975,
+          "WS026": 0.95,
+          "WS014": 0.95,
+          "WS000": 0.95,
+          "WS020": 0.95,
+          "WS025": 0.95,
+          "WS015": 0.925,
+          "HD01": 0.925,
+          "ADM02": 0.78,
+          "SRV01": 0.316398
+        },
+        "- no temporal order": {
+          "JUMP01": 0.975,
+          "SRV02": 0.975,
+          "SRV04": 0.975,
+          "WS026": 0.95,
+          "WS014": 0.95,
+          "WS000": 0.95,
+          "WS020": 0.95,
+          "WS025": 0.95,
+          "WS015": 0.925,
+          "HD01": 0.925,
+          "ADM02": 0.78,
+          "SRV01": 0.316398
+        },
+        "- no TCR novelty term": {
+          "WS026": 1.0,
+          "WS014": 1.0,
+          "WS000": 1.0,
+          "WS015": 1.0,
+          "HD01": 1.0,
+          "JUMP01": 1.0,
+          "SRV02": 1.0,
+          "SRV04": 1.0,
+          "WS020": 1.0,
+          "WS025": 1.0,
+          "ADM02": 0.8,
+          "SRV01": 0.324511
+        },
+        "- no individualization": {
+          "JUMP01": 0.975,
+          "SRV02": 0.975,
+          "SRV04": 0.975,
+          "WS026": 0.95,
+          "WS014": 0.95,
+          "WS000": 0.95,
+          "WS020": 0.95,
+          "WS025": 0.95,
+          "WS015": 0.925,
+          "HD01": 0.925,
+          "ADM02": 0.78,
+          "SRV01": 0.316398
+        },
+        "Per-host z-score": {
+          "WS020": 0.255017,
+          "WS018": 0.062661,
+          "WS030": 0.015405,
+          "WS031": 0.062661,
+          "SRV03": 0.062661,
+          "WS021": 0.015405,
+          "WS028": 0.015405,
+          "WS000": 0.255017,
+          "SRV04": 0.015405,
+          "WS004": 0.113753,
+          "WS027": 0.015405,
+          "WS012": 0.062661,
+          "WS017": 0.113753,
+          "WS019": 0.062661,
+          "WS037": 0.113753,
+          "WS008": 0.015405,
+          "WS038": 0.062661,
+          "WS022": 0.062661,
+          "WS006": 0.113753,
+          "WS009": 0.113753,
+          "WS025": 0.255017,
+          "WS014": 0.255017,
+          "WS035": 0.113753,
+          "SRV00": 0.062661,
+          "ADM02": 0.255017,
+          "HD01": 0.255017,
+          "WS026": 0.255017,
+          "WS033": 0.015405,
+          "WS013": 0.113753,
+          "SRV02": 0.395934,
+          "WS011": 0.015405,
+          "WS005": 0.062661,
+          "WS010": 0.015405,
+          "WS016": 0.015405,
+          "WS003": 0.015405,
+          "SRV05": 0.015405,
+          "WS002": 0.015405,
+          "WS015": 0.113753,
+          "WS007": 0.113753,
+          "WS032": 0.015405,
+          "WS024": 0.015405,
+          "WS039": 0.015405,
+          "JUMP01": 0.450519,
+          "SRV01": 0.062661,
+          "WS001": 0.015405,
+          "WS034": 0.015405,
+          "WS029": 0.015405,
+          "WS036": 0.015405,
+          "WS023": 0.015405
+        },
+        "Novel-edge rarity (heuristic)": {
+          "WS020": 1.0,
+          "SRV02": 1.0,
+          "HD01": 1.0,
+          "WS015": 1.0,
+          "WS026": 1.0,
+          "WS014": 1.0,
+          "WS000": 1.0,
+          "ADM02": 0.5,
+          "JUMP01": 1.0,
+          "WS025": 1.0,
+          "SRV01": 0.207519,
+          "SRV04": 1.0
+        }
+      },
       "seconds": {
-        "RefineMatch (full)": 0.011128292011562735,
-        "- no benign contrast": 0.004138082993449643,
-        "- no temporal order": 0.010990207985742018,
-        "- no TCR novelty term": 0.010083291999762878,
-        "- no individualization": 0.004959874990163371,
-        "Threshold rules (Sigma-style)": 2.7375004719942808e-05,
-        "Per-host z-score": 0.00029379199258983135,
-        "WL-histogram anomaly (UNICORN-style)": 0.0007482919900212437,
-        "TCR-histogram anomaly": 0.002249832992674783
-      }
+        "RefineMatch (full)": 0.012370417010970414,
+        "- no history contrast": 0.011281791987130418,
+        "- no benign templates": 0.005353999993531033,
+        "- no temporal order": 0.012267084006452933,
+        "- no TCR novelty term": 0.011363500001607463,
+        "- no individualization": 0.012311166996369138,
+        "Threshold rules (Sigma-style)": 2.6958005037158728e-05,
+        "Per-host z-score": 0.0005489159957505763,
+        "WL-histogram anomaly (UNICORN-style)": 0.0007354579865932465,
+        "TCR-histogram anomaly": 0.002164208999602124,
+        "Novel-edge rarity (heuristic)": 2.1207990357652307e-05
+      },
+      "active_nonredteam_hosts": 47
     },
     {
       "hour": 16,
@@ -573,34 +1048,134 @@
       "redteam_events": 0,
       "redteam_hosts": [],
       "scores": {
-        "RefineMatch (full)": 0.555,
-        "- no benign contrast": 0.555,
-        "- no temporal order": 0.555,
-        "- no TCR novelty term": 0.6,
-        "- no individualization": 0.555,
+        "RefineMatch (full)": 0.925,
+        "- no history contrast": 0.555,
+        "- no benign templates": 0.925,
+        "- no temporal order": 0.925,
+        "- no TCR novelty term": 1.0,
+        "- no individualization": 0.925,
         "Threshold rules (Sigma-style)": 0.0,
         "Per-host z-score": 0.2550174336839981,
         "WL-histogram anomaly (UNICORN-style)": 0.005939583838339368,
-        "TCR-histogram anomaly": 0.0583630252396905
+        "TCR-histogram anomaly": 0.0583630252396905,
+        "Novel-edge rarity (heuristic)": 1.0
       },
       "alert_hosts": {
-        "RefineMatch (full)": [],
-        "- no benign contrast": [],
-        "- no temporal order": [],
-        "- no TCR novelty term": [],
-        "- no individualization": []
+        "RefineMatch (full)": [
+          "HD01",
+          "WS029"
+        ],
+        "- no history contrast": [],
+        "- no benign templates": [
+          "HD01",
+          "WS029"
+        ],
+        "- no temporal order": [
+          "HD01",
+          "WS029"
+        ],
+        "- no TCR novelty term": [
+          "HD01",
+          "WS029"
+        ],
+        "- no individualization": [
+          "HD01",
+          "WS029"
+        ]
+      },
+      "host_scores": {
+        "RefineMatch (full)": {
+          "WS029": 0.925,
+          "HD01": 0.925
+        },
+        "- no history contrast": {
+          "WS029": 0.555,
+          "HD01": 0.555
+        },
+        "- no benign templates": {
+          "WS029": 0.925,
+          "HD01": 0.925
+        },
+        "- no temporal order": {
+          "WS029": 0.925,
+          "HD01": 0.925
+        },
+        "- no TCR novelty term": {
+          "WS029": 1.0,
+          "HD01": 1.0
+        },
+        "- no individualization": {
+          "WS029": 0.925,
+          "HD01": 0.925
+        },
+        "Per-host z-score": {
+          "WS024": 0.062661,
+          "WS005": 0.062661,
+          "WS027": 0.113753,
+          "WS007": 0.062661,
+          "WS006": 0.015405,
+          "WS023": 0.062661,
+          "WS018": 0.113753,
+          "WS038": 0.113753,
+          "WS009": 0.062661,
+          "WS025": 0.015405,
+          "WS016": 0.062661,
+          "WS020": 0.113753,
+          "WS012": 0.015405,
+          "WS029": 0.015405,
+          "WS022": 0.015405,
+          "WS008": 0.113753,
+          "SRV01": 0.015405,
+          "WS031": 0.113753,
+          "WS026": 0.113753,
+          "WS003": 0.015405,
+          "WS039": 0.015405,
+          "WS001": 0.113753,
+          "WS037": 0.062661,
+          "WS034": 0.015405,
+          "SRV02": 0.015405,
+          "WS021": 0.062661,
+          "WS011": 0.015405,
+          "WS017": 0.062661,
+          "WS014": 0.113753,
+          "WS030": 0.062661,
+          "WS002": 0.015405,
+          "WS032": 0.015405,
+          "WS035": 0.015405,
+          "SRV03": 0.015405,
+          "WS019": 0.015405,
+          "SRV04": 0.015405,
+          "SRV00": 0.062661,
+          "WS036": 0.062661,
+          "WS004": 0.015405,
+          "WS010": 0.015405,
+          "WS033": 0.113753,
+          "WS028": 0.015405,
+          "WS015": 0.015405,
+          "WS013": 0.015405,
+          "SRV05": 0.015405,
+          "WS000": 0.015405,
+          "HD01": 0.255017
+        },
+        "Novel-edge rarity (heuristic)": {
+          "HD01": 1.0,
+          "WS029": 1.0
+        }
       },
       "seconds": {
-        "RefineMatch (full)": 0.00347541700466536,
-        "- no benign contrast": 0.002472457999829203,
-        "- no temporal order": 0.003947707999031991,
-        "- no TCR novelty term": 0.0029100829851813614,
-        "- no individualization": 0.0037379580026026815,
-        "Threshold rules (Sigma-style)": 2.4125009076669812e-05,
-        "Per-host z-score": 0.0003175830061081797,
-        "WL-histogram anomaly (UNICORN-style)": 0.0007255410018842667,
-        "TCR-histogram anomaly": 0.002024332992732525
-      }
+        "RefineMatch (full)": 0.0032439170172438025,
+        "- no history contrast": 0.0034464589843992144,
+        "- no benign templates": 0.0022012499975971878,
+        "- no temporal order": 0.0032312910188920796,
+        "- no TCR novelty term": 0.0024429579789284617,
+        "- no individualization": 0.003226125001674518,
+        "Threshold rules (Sigma-style)": 2.0665989723056555e-05,
+        "Per-host z-score": 0.0005142079899087548,
+        "WL-histogram anomaly (UNICORN-style)": 0.0006788329919800162,
+        "TCR-histogram anomaly": 0.0018178750178776681,
+        "Novel-edge rarity (heuristic)": 8.041999535635114e-06
+      },
+      "active_nonredteam_hosts": 50
     },
     {
       "hour": 19,
@@ -616,17 +1191,26 @@
       ],
       "scores": {
         "RefineMatch (full)": 0.95,
-        "- no benign contrast": 0.95,
+        "- no history contrast": 0.95,
+        "- no benign templates": 0.95,
         "- no temporal order": 0.95,
         "- no TCR novelty term": 1.0,
         "- no individualization": 0.95,
         "Threshold rules (Sigma-style)": 1.0,
         "Per-host z-score": 0.2550174336839981,
         "WL-histogram anomaly (UNICORN-style)": 0.010470353472711191,
-        "TCR-histogram anomaly": 0.07766330837880375
+        "TCR-histogram anomaly": 0.07766330837880375,
+        "Novel-edge rarity (heuristic)": 1.0
       },
       "alert_hosts": {
         "RefineMatch (full)": [
+          "HD01",
+          "WS001",
+          "WS008",
+          "WS013",
+          "WS031"
+        ],
+        "- no history contrast": [
           "HD01",
           "SRV01",
           "WS001",
@@ -634,9 +1218,8 @@
           "WS013",
           "WS031"
         ],
-        "- no benign contrast": [
+        "- no benign templates": [
           "HD01",
-          "SRV01",
           "WS001",
           "WS008",
           "WS013",
@@ -644,7 +1227,6 @@
         ],
         "- no temporal order": [
           "HD01",
-          "SRV01",
           "WS001",
           "WS008",
           "WS013",
@@ -652,7 +1234,6 @@
         ],
         "- no TCR novelty term": [
           "HD01",
-          "SRV01",
           "WS001",
           "WS008",
           "WS013",
@@ -666,17 +1247,127 @@
           "WS031"
         ]
       },
+      "host_scores": {
+        "RefineMatch (full)": {
+          "WS013": 0.95,
+          "WS031": 0.95,
+          "WS008": 0.95,
+          "WS001": 0.925,
+          "HD01": 0.925,
+          "SRV01": 0.459029
+        },
+        "- no history contrast": {
+          "SRV01": 0.95,
+          "WS013": 0.95,
+          "WS008": 0.95,
+          "WS001": 0.95,
+          "WS031": 0.95,
+          "HD01": 0.95
+        },
+        "- no benign templates": {
+          "WS013": 0.95,
+          "WS031": 0.95,
+          "WS008": 0.95,
+          "WS001": 0.925,
+          "HD01": 0.925,
+          "SRV01": 0.459029
+        },
+        "- no temporal order": {
+          "WS013": 0.95,
+          "WS031": 0.95,
+          "WS008": 0.95,
+          "WS001": 0.925,
+          "HD01": 0.925,
+          "SRV01": 0.459029
+        },
+        "- no TCR novelty term": {
+          "WS013": 1.0,
+          "WS031": 1.0,
+          "WS008": 1.0,
+          "WS001": 1.0,
+          "HD01": 1.0,
+          "SRV01": 0.483188
+        },
+        "- no individualization": {
+          "WS013": 0.95,
+          "WS031": 0.95,
+          "WS008": 0.95,
+          "WS001": 0.925,
+          "HD01": 0.925,
+          "SRV01": 0.459029
+        },
+        "Per-host z-score": {
+          "SRV02": 0.062661,
+          "WS021": 0.062661,
+          "WS039": 0.062661,
+          "WS006": 0.113753,
+          "WS031": 0.255017,
+          "WS003": 0.062661,
+          "WS010": 0.062661,
+          "WS036": 0.113753,
+          "WS037": 0.062661,
+          "SRV04": 0.062661,
+          "WS008": 0.255017,
+          "WS002": 0.062661,
+          "WS013": 0.255017,
+          "SRV05": 0.015405,
+          "WS028": 0.015405,
+          "WS000": 0.015405,
+          "WS026": 0.062661,
+          "WS030": 0.015405,
+          "WS007": 0.062661,
+          "SRV01": 0.015405,
+          "WS014": 0.062661,
+          "WS038": 0.015405,
+          "WS017": 0.113753,
+          "WS024": 0.113753,
+          "WS011": 0.015405,
+          "HD01": 0.255017,
+          "WS004": 0.113753,
+          "WS016": 0.015405,
+          "SRV03": 0.015405,
+          "WS012": 0.015405,
+          "WS034": 0.015405,
+          "WS009": 0.015405,
+          "WS019": 0.015405,
+          "WS035": 0.015405,
+          "WS025": 0.015405,
+          "WS018": 0.015405,
+          "WS022": 0.015405,
+          "WS029": 0.015405,
+          "WS023": 0.062661,
+          "WS015": 0.113753,
+          "WS032": 0.062661,
+          "WS005": 0.015405,
+          "WS027": 0.015405,
+          "WS020": 0.015405,
+          "WS001": 0.015405,
+          "WS033": 0.015405,
+          "SRV00": 0.015405
+        },
+        "Novel-edge rarity (heuristic)": {
+          "WS013": 1.0,
+          "WS008": 1.0,
+          "WS031": 1.0,
+          "HD01": 1.0,
+          "WS001": 1.0,
+          "SRV01": 0.138647
+        }
+      },
       "seconds": {
-        "RefineMatch (full)": 0.006778665992897004,
-        "- no benign contrast": 0.0035141659900546074,
-        "- no temporal order": 0.006991667003603652,
-        "- no TCR novelty term": 0.0069506249856203794,
-        "- no individualization": 0.005591958004515618,
-        "Threshold rules (Sigma-style)": 2.4582986952736974e-05,
-        "Per-host z-score": 0.0003096250002272427,
-        "WL-histogram anomaly (UNICORN-style)": 0.0007743329915683717,
-        "TCR-histogram anomaly": 0.0019931670103687793
-      }
+        "RefineMatch (full)": 0.006515874993056059,
+        "- no history contrast": 0.006563957984326407,
+        "- no benign templates": 0.0032630839850753546,
+        "- no temporal order": 0.0064722090028226376,
+        "- no TCR novelty term": 0.005743792018620297,
+        "- no individualization": 0.006574792001629248,
+        "Threshold rules (Sigma-style)": 2.1750020096078515e-05,
+        "Per-host z-score": 0.0005152080266270787,
+        "WL-histogram anomaly (UNICORN-style)": 0.0006780829862691462,
+        "TCR-histogram anomaly": 0.0018476250115782022,
+        "Novel-edge rarity (heuristic)": 1.2459000572562218e-05
+      },
+      "active_nonredteam_hosts": 46
     },
     {
       "hour": 22,
@@ -686,34 +1377,101 @@
       "redteam_events": 0,
       "redteam_hosts": [],
       "scores": {
-        "RefineMatch (full)": 0.555,
-        "- no benign contrast": 0.555,
-        "- no temporal order": 0.555,
-        "- no TCR novelty term": 0.6,
-        "- no individualization": 0.555,
+        "RefineMatch (full)": 0.0,
+        "- no history contrast": 0.555,
+        "- no benign templates": 0.0,
+        "- no temporal order": 0.0,
+        "- no TCR novelty term": 0.0,
+        "- no individualization": 0.0,
         "Threshold rules (Sigma-style)": 0.0,
         "Per-host z-score": 0.2550174336839981,
         "WL-histogram anomaly (UNICORN-style)": 0.008211461469281534,
-        "TCR-histogram anomaly": 0.0671271865723927
+        "TCR-histogram anomaly": 0.0671271865723927,
+        "Novel-edge rarity (heuristic)": 0.0
       },
       "alert_hosts": {
         "RefineMatch (full)": [],
-        "- no benign contrast": [],
+        "- no history contrast": [],
+        "- no benign templates": [],
         "- no temporal order": [],
         "- no TCR novelty term": [],
         "- no individualization": []
       },
+      "host_scores": {
+        "RefineMatch (full)": {},
+        "- no history contrast": {
+          "WS010": 0.555,
+          "HD01": 0.555
+        },
+        "- no benign templates": {},
+        "- no temporal order": {},
+        "- no TCR novelty term": {},
+        "- no individualization": {},
+        "Per-host z-score": {
+          "WS003": 0.015405,
+          "WS031": 0.015405,
+          "WS029": 0.015405,
+          "WS014": 0.062661,
+          "WS023": 0.113753,
+          "WS033": 0.015405,
+          "WS018": 0.015405,
+          "WS038": 0.062661,
+          "WS005": 0.113753,
+          "WS012": 0.062661,
+          "WS010": 0.015405,
+          "WS027": 0.015405,
+          "SRV03": 0.062661,
+          "SRV05": 0.015405,
+          "SRV00": 0.015405,
+          "SRV04": 0.015405,
+          "WS022": 0.015405,
+          "WS008": 0.015405,
+          "WS037": 0.015405,
+          "WS000": 0.015405,
+          "WS034": 0.113753,
+          "WS006": 0.062661,
+          "WS035": 0.113753,
+          "WS013": 0.015405,
+          "WS024": 0.015405,
+          "WS007": 0.062661,
+          "WS039": 0.113753,
+          "SRV02": 0.062661,
+          "WS016": 0.062661,
+          "WS032": 0.113753,
+          "WS015": 0.062661,
+          "WS020": 0.015405,
+          "WS004": 0.015405,
+          "WS011": 0.015405,
+          "WS026": 0.015405,
+          "WS025": 0.113753,
+          "WS030": 0.113753,
+          "WS001": 0.015405,
+          "WS036": 0.113753,
+          "WS021": 0.015405,
+          "WS028": 0.015405,
+          "WS009": 0.062661,
+          "WS019": 0.113753,
+          "WS017": 0.015405,
+          "WS002": 0.015405,
+          "SRV01": 0.015405,
+          "HD01": 0.255017
+        },
+        "Novel-edge rarity (heuristic)": {}
+      },
       "seconds": {
-        "RefineMatch (full)": 0.0035920000227633864,
-        "- no benign contrast": 0.0024095000117085874,
-        "- no temporal order": 0.0034637500066310167,
-        "- no TCR novelty term": 0.002641457977006212,
-        "- no individualization": 0.003483000007690862,
-        "Threshold rules (Sigma-style)": 2.1750020096078515e-05,
-        "Per-host z-score": 0.0002915829827543348,
-        "WL-histogram anomaly (UNICORN-style)": 0.0006921669992152601,
-        "TCR-histogram anomaly": 0.001878208015114069
-      }
+        "RefineMatch (full)": 0.0018635420128703117,
+        "- no history contrast": 0.003430208016652614,
+        "- no benign templates": 0.001888708007754758,
+        "- no temporal order": 0.0019072499999310821,
+        "- no TCR novelty term": 0.0010908750118687749,
+        "- no individualization": 0.0018614580039866269,
+        "Threshold rules (Sigma-style)": 2.070798655040562e-05,
+        "Per-host z-score": 0.0005121249996591359,
+        "WL-histogram anomaly (UNICORN-style)": 0.0006470000080298632,
+        "TCR-histogram anomaly": 0.001805374980904162,
+        "Novel-edge rarity (heuristic)": 5.6670105550438166e-06
+      },
+      "active_nonredteam_hosts": 50
     },
     {
       "hour": 24,
@@ -728,59 +1486,131 @@
         "WS027"
       ],
       "scores": {
-        "RefineMatch (full)": 0.95,
-        "- no benign contrast": 0.95,
-        "- no temporal order": 0.95,
-        "- no TCR novelty term": 1.0,
-        "- no individualization": 0.95,
+        "RefineMatch (full)": 0.5408572698302765,
+        "- no history contrast": 0.95,
+        "- no benign templates": 0.5408572698302765,
+        "- no temporal order": 0.5408572698302765,
+        "- no TCR novelty term": 0.5693234419266069,
+        "- no individualization": 0.5408572698302765,
         "Threshold rules (Sigma-style)": 1.0,
         "Per-host z-score": 0.2550174336839981,
         "WL-histogram anomaly (UNICORN-style)": 0.037988923254510754,
-        "TCR-histogram anomaly": 0.09383954811665851
+        "TCR-histogram anomaly": 0.09383954811665851,
+        "Novel-edge rarity (heuristic)": 0.5693234419266069
       },
       "alert_hosts": {
-        "RefineMatch (full)": [
+        "RefineMatch (full)": [],
+        "- no history contrast": [
           "SRV01",
           "WS015",
           "WS024",
           "WS027"
         ],
-        "- no benign contrast": [
-          "SRV01",
-          "WS015",
-          "WS024",
-          "WS027"
-        ],
-        "- no temporal order": [
-          "SRV01",
-          "WS015",
-          "WS024",
-          "WS027"
-        ],
-        "- no TCR novelty term": [
-          "SRV01",
-          "WS015",
-          "WS024",
-          "WS027"
-        ],
-        "- no individualization": [
-          "SRV01",
-          "WS015",
-          "WS024",
-          "WS027"
-        ]
+        "- no benign templates": [],
+        "- no temporal order": [],
+        "- no TCR novelty term": [],
+        "- no individualization": []
+      },
+      "host_scores": {
+        "RefineMatch (full)": {
+          "WS027": 0.540857,
+          "WS024": 0.540857,
+          "WS015": 0.540857
+        },
+        "- no history contrast": {
+          "WS015": 0.95,
+          "SRV01": 0.95,
+          "WS024": 0.95,
+          "WS027": 0.95
+        },
+        "- no benign templates": {
+          "WS027": 0.540857,
+          "WS024": 0.540857,
+          "WS015": 0.540857
+        },
+        "- no temporal order": {
+          "WS027": 0.540857,
+          "WS024": 0.540857,
+          "WS015": 0.540857
+        },
+        "- no TCR novelty term": {
+          "WS027": 0.569323,
+          "WS024": 0.569323,
+          "WS015": 0.569323
+        },
+        "- no individualization": {
+          "WS027": 0.540857,
+          "WS024": 0.540857,
+          "WS015": 0.540857
+        },
+        "Per-host z-score": {
+          "WS034": 0.015405,
+          "WS029": 0.015405,
+          "WS023": 0.015405,
+          "WS016": 0.113753,
+          "SRV00": 0.062661,
+          "WS015": 0.255017,
+          "WS011": 0.113753,
+          "WS002": 0.062661,
+          "WS001": 0.015405,
+          "SRV01": 0.015405,
+          "WS010": 0.015405,
+          "WS012": 0.015405,
+          "WS005": 0.113753,
+          "WS022": 0.015405,
+          "WS037": 0.015405,
+          "WS000": 0.113753,
+          "WS017": 0.113753,
+          "WS006": 0.113753,
+          "SRV02": 0.062661,
+          "WS031": 0.062661,
+          "WS019": 0.062661,
+          "WS008": 0.015405,
+          "WS039": 0.062661,
+          "WS035": 0.113753,
+          "WS036": 0.113753,
+          "WS033": 0.062661,
+          "SRV03": 0.015405,
+          "WS027": 0.255017,
+          "WS013": 0.113753,
+          "WS021": 0.015405,
+          "WS038": 0.015405,
+          "WS028": 0.062661,
+          "WS018": 0.113753,
+          "WS024": 0.255017,
+          "WS004": 0.062661,
+          "WS009": 0.062661,
+          "WS026": 0.015405,
+          "WS032": 0.062661,
+          "SRV04": 0.015405,
+          "WS014": 0.062661,
+          "WS030": 0.015405,
+          "WS020": 0.113753,
+          "WS007": 0.015405,
+          "SRV05": 0.015405,
+          "WS003": 0.015405,
+          "WS025": 0.015405
+        },
+        "Novel-edge rarity (heuristic)": {
+          "WS015": 0.569323,
+          "WS027": 0.569323,
+          "WS024": 0.569323
+        }
       },
       "seconds": {
-        "RefineMatch (full)": 0.005145083006937057,
-        "- no benign contrast": 0.003021792013896629,
-        "- no temporal order": 0.005171625001821667,
-        "- no TCR novelty term": 0.0042819590016733855,
-        "- no individualization": 0.004742958000861108,
-        "Threshold rules (Sigma-style)": 2.2833002731204033e-05,
-        "Per-host z-score": 0.00027562500326894224,
-        "WL-histogram anomaly (UNICORN-style)": 0.0006960000027902424,
-        "TCR-histogram anomaly": 0.0019084160157945007
-      }
+        "RefineMatch (full)": 0.003987333009717986,
+        "- no history contrast": 0.005145875009475276,
+        "- no benign templates": 0.0023935420031193644,
+        "- no temporal order": 0.003978749999077991,
+        "- no TCR novelty term": 0.0031795830000191927,
+        "- no individualization": 0.003981124988058582,
+        "Threshold rules (Sigma-style)": 2.2167019778862596e-05,
+        "Per-host z-score": 0.0005035839858464897,
+        "WL-histogram anomaly (UNICORN-style)": 0.0006693339964840561,
+        "TCR-histogram anomaly": 0.0019239999819546938,
+        "Novel-edge rarity (heuristic)": 1.0791991371661425e-05
+      },
+      "active_nonredteam_hosts": 45
     },
     {
       "hour": 29,
@@ -791,17 +1621,26 @@
       "redteam_hosts": [],
       "scores": {
         "RefineMatch (full)": 0.975,
-        "- no benign contrast": 0.975,
+        "- no history contrast": 0.975,
+        "- no benign templates": 0.975,
         "- no temporal order": 0.975,
         "- no TCR novelty term": 1.0,
         "- no individualization": 0.975,
         "Threshold rules (Sigma-style)": 1.0,
         "Per-host z-score": 0.40845399085922984,
         "WL-histogram anomaly (UNICORN-style)": 0.5044020558115216,
-        "TCR-histogram anomaly": 0.07627237387164432
+        "TCR-histogram anomaly": 0.07627237387164432,
+        "Novel-edge rarity (heuristic)": 1.0
       },
       "alert_hosts": {
         "RefineMatch (full)": [
+          "HD01",
+          "JUMP01",
+          "SRV00",
+          "SRV03",
+          "WS038"
+        ],
+        "- no history contrast": [
           "ADM01",
           "HD01",
           "JUMP01",
@@ -809,48 +1648,151 @@
           "SRV02",
           "WS038"
         ],
-        "- no benign contrast": [
-          "ADM01",
+        "- no benign templates": [
           "HD01",
           "JUMP01",
           "SRV00",
-          "SRV02",
+          "SRV03",
           "WS038"
         ],
         "- no temporal order": [
-          "ADM01",
           "HD01",
           "JUMP01",
           "SRV00",
-          "SRV02",
+          "SRV03",
           "WS038"
         ],
         "- no TCR novelty term": [
-          "ADM01",
           "HD01",
           "JUMP01",
           "SRV00",
-          "SRV02",
+          "SRV03",
           "WS038"
         ],
         "- no individualization": [
-          "ADM01",
+          "HD01",
           "JUMP01",
           "SRV00",
-          "SRV02"
+          "SRV03",
+          "WS038"
         ]
       },
+      "host_scores": {
+        "RefineMatch (full)": {
+          "JUMP01": 0.975,
+          "SRV03": 0.975,
+          "WS038": 0.925,
+          "HD01": 0.925,
+          "SRV00": 0.68
+        },
+        "- no history contrast": {
+          "ADM01": 0.975,
+          "SRV02": 0.975,
+          "JUMP01": 0.975,
+          "WS038": 0.975,
+          "HD01": 0.975,
+          "SRV00": 0.68
+        },
+        "- no benign templates": {
+          "JUMP01": 0.975,
+          "SRV03": 0.975,
+          "WS038": 0.925,
+          "HD01": 0.925,
+          "SRV00": 0.68
+        },
+        "- no temporal order": {
+          "JUMP01": 0.975,
+          "SRV03": 0.975,
+          "WS038": 0.925,
+          "HD01": 0.925,
+          "SRV00": 0.68
+        },
+        "- no TCR novelty term": {
+          "WS038": 1.0,
+          "HD01": 1.0,
+          "JUMP01": 1.0,
+          "SRV03": 1.0,
+          "SRV00": 0.8
+        },
+        "- no individualization": {
+          "JUMP01": 0.975,
+          "SRV03": 0.975,
+          "WS038": 0.925,
+          "HD01": 0.925,
+          "SRV00": 0.68
+        },
+        "Per-host z-score": {
+          "WS005": 0.062661,
+          "WS001": 0.113753,
+          "WS016": 0.062661,
+          "WS028": 0.062661,
+          "WS021": 0.113753,
+          "WS038": 0.113753,
+          "WS015": 0.062661,
+          "WS025": 0.015405,
+          "WS010": 0.113753,
+          "WS002": 0.113753,
+          "WS018": 0.113753,
+          "WS019": 0.062661,
+          "SRV05": 0.015405,
+          "SRV04": 0.015405,
+          "SRV00": 0.408454,
+          "WS009": 0.062661,
+          "WS036": 0.113753,
+          "WS034": 0.015405,
+          "HD01": 0.255017,
+          "WS027": 0.015405,
+          "WS008": 0.113753,
+          "WS017": 0.015405,
+          "WS033": 0.015405,
+          "WS022": 0.113753,
+          "WS031": 0.113753,
+          "WS014": 0.015405,
+          "WS026": 0.015405,
+          "WS012": 0.015405,
+          "WS023": 0.015405,
+          "WS003": 0.113753,
+          "SRV02": 0.015405,
+          "WS032": 0.015405,
+          "WS029": 0.113753,
+          "WS037": 0.113753,
+          "WS000": 0.015405,
+          "WS013": 0.015405,
+          "ADM01": 0.255017,
+          "WS039": 0.015405,
+          "WS024": 0.015405,
+          "WS011": 0.015405,
+          "WS006": 0.113753,
+          "WS004": 0.113753,
+          "SRV03": 0.015405,
+          "WS035": 0.015405,
+          "JUMP01": 0.376526,
+          "SRV01": 0.062661,
+          "WS020": 0.015405,
+          "WS007": 0.113753,
+          "WS030": 0.015405
+        },
+        "Novel-edge rarity (heuristic)": {
+          "HD01": 1.0,
+          "WS038": 1.0,
+          "JUMP01": 1.0,
+          "SRV03": 1.0
+        }
+      },
       "seconds": {
-        "RefineMatch (full)": 0.0061102500185370445,
-        "- no benign contrast": 0.0031117500038817525,
-        "- no temporal order": 0.006161291996249929,
-        "- no TCR novelty term": 0.005202625005040318,
-        "- no individualization": 0.0049780409899540246,
-        "Threshold rules (Sigma-style)": 3.054100670851767e-05,
-        "Per-host z-score": 0.00032633301452733576,
-        "WL-histogram anomaly (UNICORN-style)": 0.0007242499850690365,
-        "TCR-histogram anomaly": 0.002222040988272056
-      }
+        "RefineMatch (full)": 0.005230500013567507,
+        "- no history contrast": 0.00631058300496079,
+        "- no benign templates": 0.0027301660156808794,
+        "- no temporal order": 0.0052049580262973905,
+        "- no TCR novelty term": 0.004330249998020008,
+        "- no individualization": 0.0051644580089487135,
+        "Threshold rules (Sigma-style)": 2.4957989808171988e-05,
+        "Per-host z-score": 0.0005699579778593034,
+        "WL-histogram anomaly (UNICORN-style)": 0.0006902090099174529,
+        "TCR-histogram anomaly": 0.002228459023172036,
+        "Novel-edge rarity (heuristic)": 1.091597368940711e-05
+      },
+      "active_nonredteam_hosts": 51
     },
     {
       "hour": 62,
@@ -861,33 +1803,49 @@
       "redteam_hosts": [],
       "scores": {
         "RefineMatch (full)": 0.0,
-        "- no benign contrast": 0.0,
+        "- no history contrast": 0.0,
+        "- no benign templates": 0.0,
         "- no temporal order": 0.0,
         "- no TCR novelty term": 0.0,
         "- no individualization": 0.0,
         "Threshold rules (Sigma-style)": 0.0,
         "Per-host z-score": 0.0,
         "WL-histogram anomaly (UNICORN-style)": 1.0,
-        "TCR-histogram anomaly": 1.0
+        "TCR-histogram anomaly": 1.0,
+        "Novel-edge rarity (heuristic)": 0.0
       },
       "alert_hosts": {
         "RefineMatch (full)": [],
-        "- no benign contrast": [],
+        "- no history contrast": [],
+        "- no benign templates": [],
         "- no temporal order": [],
         "- no TCR novelty term": [],
         "- no individualization": []
       },
+      "host_scores": {
+        "RefineMatch (full)": {},
+        "- no history contrast": {},
+        "- no benign templates": {},
+        "- no temporal order": {},
+        "- no TCR novelty term": {},
+        "- no individualization": {},
+        "Per-host z-score": {},
+        "Novel-edge rarity (heuristic)": {}
+      },
       "seconds": {
-        "RefineMatch (full)": 0.00021570801618508995,
-        "- no benign contrast": 0.00016658299136906862,
-        "- no temporal order": 0.00016220900579355657,
-        "- no TCR novelty term": 0.0001516670163255185,
-        "- no individualization": 0.0001553750189486891,
-        "Threshold rules (Sigma-style)": 2.583983587101102e-06,
-        "Per-host z-score": 1.7909915186464787e-06,
-        "WL-histogram anomaly (UNICORN-style)": 5.250010872259736e-06,
-        "TCR-histogram anomaly": 5.209003575146198e-06
-      }
+        "RefineMatch (full)": 0.00014849999570287764,
+        "- no history contrast": 0.0001604999997653067,
+        "- no benign templates": 0.00013116700574755669,
+        "- no temporal order": 0.00012591699487529695,
+        "- no TCR novelty term": 0.00012562499614432454,
+        "- no individualization": 0.00012637500185519457,
+        "Threshold rules (Sigma-style)": 2.541986759752035e-06,
+        "Per-host z-score": 2.6250199880450964e-06,
+        "WL-histogram anomaly (UNICORN-style)": 5.124980816617608e-06,
+        "TCR-histogram anomaly": 5.083013093098998e-06,
+        "Novel-edge rarity (heuristic)": 8.750066626816988e-07
+      },
+      "active_nonredteam_hosts": 0
     },
     {
       "hour": 69,
@@ -898,33 +1856,49 @@
       "redteam_hosts": [],
       "scores": {
         "RefineMatch (full)": 0.0,
-        "- no benign contrast": 0.0,
+        "- no history contrast": 0.0,
+        "- no benign templates": 0.0,
         "- no temporal order": 0.0,
         "- no TCR novelty term": 0.0,
         "- no individualization": 0.0,
         "Threshold rules (Sigma-style)": 0.0,
         "Per-host z-score": 0.0,
         "WL-histogram anomaly (UNICORN-style)": 1.0,
-        "TCR-histogram anomaly": 1.0
+        "TCR-histogram anomaly": 1.0,
+        "Novel-edge rarity (heuristic)": 0.0
       },
       "alert_hosts": {
         "RefineMatch (full)": [],
-        "- no benign contrast": [],
+        "- no history contrast": [],
+        "- no benign templates": [],
         "- no temporal order": [],
         "- no TCR novelty term": [],
         "- no individualization": []
       },
+      "host_scores": {
+        "RefineMatch (full)": {},
+        "- no history contrast": {},
+        "- no benign templates": {},
+        "- no temporal order": {},
+        "- no TCR novelty term": {},
+        "- no individualization": {},
+        "Per-host z-score": {},
+        "Novel-edge rarity (heuristic)": {}
+      },
       "seconds": {
-        "RefineMatch (full)": 0.00016062500071711838,
-        "- no benign contrast": 0.00015629202243871987,
-        "- no temporal order": 0.00015541701577603817,
-        "- no TCR novelty term": 0.00015070801600813866,
-        "- no individualization": 0.00015499998698942363,
-        "Threshold rules (Sigma-style)": 2.1249870769679546e-06,
-        "Per-host z-score": 1.3750104699283838e-06,
-        "WL-histogram anomaly (UNICORN-style)": 4.708999767899513e-06,
-        "TCR-histogram anomaly": 5.290989065542817e-06
-      }
+        "RefineMatch (full)": 0.00014208300854079425,
+        "- no history contrast": 0.0001573750050738454,
+        "- no benign templates": 0.00012945799971930683,
+        "- no temporal order": 0.00012483299360610545,
+        "- no TCR novelty term": 0.0001226250024046749,
+        "- no individualization": 0.00012820801930502057,
+        "Threshold rules (Sigma-style)": 2.1250161807984114e-06,
+        "Per-host z-score": 2.208980731666088e-06,
+        "WL-histogram anomaly (UNICORN-style)": 4.416011506691575e-06,
+        "TCR-histogram anomaly": 4.8340007197111845e-06,
+        "Novel-edge rarity (heuristic)": 7.909839041531086e-07
+      },
+      "active_nonredteam_hosts": 0
     },
     {
       "hour": 103,
@@ -935,33 +1909,49 @@
       "redteam_hosts": [],
       "scores": {
         "RefineMatch (full)": 0.0,
-        "- no benign contrast": 0.0,
+        "- no history contrast": 0.0,
+        "- no benign templates": 0.0,
         "- no temporal order": 0.0,
         "- no TCR novelty term": 0.0,
         "- no individualization": 0.0,
         "Threshold rules (Sigma-style)": 0.0,
         "Per-host z-score": 0.0,
         "WL-histogram anomaly (UNICORN-style)": 1.0,
-        "TCR-histogram anomaly": 1.0
+        "TCR-histogram anomaly": 1.0,
+        "Novel-edge rarity (heuristic)": 0.0
       },
       "alert_hosts": {
         "RefineMatch (full)": [],
-        "- no benign contrast": [],
+        "- no history contrast": [],
+        "- no benign templates": [],
         "- no temporal order": [],
         "- no TCR novelty term": [],
         "- no individualization": []
       },
+      "host_scores": {
+        "RefineMatch (full)": {},
+        "- no history contrast": {},
+        "- no benign templates": {},
+        "- no temporal order": {},
+        "- no TCR novelty term": {},
+        "- no individualization": {},
+        "Per-host z-score": {},
+        "Novel-edge rarity (heuristic)": {}
+      },
       "seconds": {
-        "RefineMatch (full)": 0.00020149999181739986,
-        "- no benign contrast": 0.0001846670056693256,
-        "- no temporal order": 0.00017316598678007722,
-        "- no TCR novelty term": 0.00015191599959507585,
-        "- no individualization": 0.0001532500027678907,
-        "Threshold rules (Sigma-style)": 2.582994056865573e-06,
-        "Per-host z-score": 1.7500133253633976e-06,
-        "WL-histogram anomaly (UNICORN-style)": 5.209003575146198e-06,
-        "TCR-histogram anomaly": 5.417008651420474e-06
-      }
+        "RefineMatch (full)": 0.00014133300282992423,
+        "- no history contrast": 0.00015629100380465388,
+        "- no benign templates": 0.00012683297973126173,
+        "- no temporal order": 0.00012445900938473642,
+        "- no TCR novelty term": 0.0001196670054923743,
+        "- no individualization": 0.00012587499804794788,
+        "Threshold rules (Sigma-style)": 2.00001522898674e-06,
+        "Per-host z-score": 2.082990249618888e-06,
+        "WL-histogram anomaly (UNICORN-style)": 4.041008651256561e-06,
+        "TCR-histogram anomaly": 4.62500611320138e-06,
+        "Novel-edge rarity (heuristic)": 7.500057108700275e-07
+      },
+      "active_nonredteam_hosts": 0
     },
     {
       "hour": 124,
@@ -972,33 +1962,49 @@
       "redteam_hosts": [],
       "scores": {
         "RefineMatch (full)": 0.0,
-        "- no benign contrast": 0.0,
+        "- no history contrast": 0.0,
+        "- no benign templates": 0.0,
         "- no temporal order": 0.0,
         "- no TCR novelty term": 0.0,
         "- no individualization": 0.0,
         "Threshold rules (Sigma-style)": 0.0,
         "Per-host z-score": 0.0,
         "WL-histogram anomaly (UNICORN-style)": 1.0,
-        "TCR-histogram anomaly": 1.0
+        "TCR-histogram anomaly": 1.0,
+        "Novel-edge rarity (heuristic)": 0.0
       },
       "alert_hosts": {
         "RefineMatch (full)": [],
-        "- no benign contrast": [],
+        "- no history contrast": [],
+        "- no benign templates": [],
         "- no temporal order": [],
         "- no TCR novelty term": [],
         "- no individualization": []
       },
+      "host_scores": {
+        "RefineMatch (full)": {},
+        "- no history contrast": {},
+        "- no benign templates": {},
+        "- no temporal order": {},
+        "- no TCR novelty term": {},
+        "- no individualization": {},
+        "Per-host z-score": {},
+        "Novel-edge rarity (heuristic)": {}
+      },
       "seconds": {
-        "RefineMatch (full)": 0.0001646659802645445,
-        "- no benign contrast": 0.0001532500027678907,
-        "- no temporal order": 0.00015170799451880157,
-        "- no TCR novelty term": 0.00014704102068208158,
-        "- no individualization": 0.0001589579915162176,
-        "Threshold rules (Sigma-style)": 2.2920139599591494e-06,
-        "Per-host z-score": 1.3750104699283838e-06,
-        "WL-histogram anomaly (UNICORN-style)": 4.875008016824722e-06,
-        "TCR-histogram anomaly": 4.875008016824722e-06
-      }
+        "RefineMatch (full)": 0.00013920897617936134,
+        "- no history contrast": 0.00015537498984485865,
+        "- no benign templates": 0.00012700000661425292,
+        "- no temporal order": 0.00012266699923202395,
+        "- no TCR novelty term": 0.00012512499233707786,
+        "- no individualization": 0.00012541699106805027,
+        "Threshold rules (Sigma-style)": 2.04198295250535e-06,
+        "Per-host z-score": 2.1249870769679546e-06,
+        "WL-histogram anomaly (UNICORN-style)": 4.125002305954695e-06,
+        "TCR-histogram anomaly": 4.5000051613897085e-06,
+        "Novel-edge rarity (heuristic)": 7.080088835209608e-07
+      },
+      "active_nonredteam_hosts": 0
     },
     {
       "hour": 159,
@@ -1009,33 +2015,49 @@
       "redteam_hosts": [],
       "scores": {
         "RefineMatch (full)": 0.0,
-        "- no benign contrast": 0.0,
+        "- no history contrast": 0.0,
+        "- no benign templates": 0.0,
         "- no temporal order": 0.0,
         "- no TCR novelty term": 0.0,
         "- no individualization": 0.0,
         "Threshold rules (Sigma-style)": 0.0,
         "Per-host z-score": 0.0,
         "WL-histogram anomaly (UNICORN-style)": 1.0,
-        "TCR-histogram anomaly": 1.0
+        "TCR-histogram anomaly": 1.0,
+        "Novel-edge rarity (heuristic)": 0.0
       },
       "alert_hosts": {
         "RefineMatch (full)": [],
-        "- no benign contrast": [],
+        "- no history contrast": [],
+        "- no benign templates": [],
         "- no temporal order": [],
         "- no TCR novelty term": [],
         "- no individualization": []
       },
+      "host_scores": {
+        "RefineMatch (full)": {},
+        "- no history contrast": {},
+        "- no benign templates": {},
+        "- no temporal order": {},
+        "- no TCR novelty term": {},
+        "- no individualization": {},
+        "Per-host z-score": {},
+        "Novel-edge rarity (heuristic)": {}
+      },
       "seconds": {
-        "RefineMatch (full)": 0.00016720901476219296,
-        "- no benign contrast": 0.00015800000983290374,
-        "- no temporal order": 0.00015920799341984093,
-        "- no TCR novelty term": 0.00015466701006516814,
-        "- no individualization": 0.00015524998889304698,
-        "Threshold rules (Sigma-style)": 2.2910244297236204e-06,
-        "Per-host z-score": 1.2919772416353226e-06,
-        "WL-histogram anomaly (UNICORN-style)": 4.6660134103149176e-06,
-        "TCR-histogram anomaly": 4.8340007197111845e-06
-      }
+        "RefineMatch (full)": 0.00013975001638755202,
+        "- no history contrast": 0.00015645800158381462,
+        "- no benign templates": 0.00012904198956675828,
+        "- no temporal order": 0.00012412498472258449,
+        "- no TCR novelty term": 0.0001209579932037741,
+        "- no individualization": 0.00012604199582710862,
+        "Threshold rules (Sigma-style)": 2.1249870769679546e-06,
+        "Per-host z-score": 2.0840088836848736e-06,
+        "WL-histogram anomaly (UNICORN-style)": 4.208006430417299e-06,
+        "TCR-histogram anomaly": 4.62500611320138e-06,
+        "Novel-edge rarity (heuristic)": 7.500057108700275e-07
+      },
+      "active_nonredteam_hosts": 0
     }
   ],
   "detections": [
@@ -1050,9 +2072,9 @@
         "WS034"
       ],
       "mapping": {
-        "b": "WS027",
         "a": "WS006",
-        "c": "WS034"
+        "c": "WS034",
+        "b": "WS027"
       },
       "roles": {
         "WS006": "unknown",
@@ -1090,24 +2112,177 @@
       "hits_redteam_host": true
     },
     {
-      "hour": 13,
+      "hour": 12,
       "window_is_attack": 1,
-      "pattern": "lateral_movement",
+      "pattern": "remote_logon_novel",
       "tactic": "lateral-movement",
       "nodes": [
-        "ADM02",
-        "JUMP01",
-        "SRV01"
+        "WS004",
+        "WS026"
       ],
       "mapping": {
-        "b": "JUMP01",
-        "a": "ADM02",
-        "c": "SRV01"
+        "a": "WS004",
+        "b": "WS026"
       },
       "roles": {
-        "ADM02": "unknown",
+        "WS004": "unknown",
+        "WS026": "unknown"
+      },
+      "contrastive_score": 0.95,
+      "attack_similarity": 1.0,
+      "benign_similarity": 0.0,
+      "best_benign": null,
+      "novelty": 0.6666666666666667,
+      "temporal_score": 1.0,
+      "exhaustive": true,
+      "attack_exhaustive": true,
+      "benign_exhaustive": true,
+      "incomplete_reasons": [],
+      "evidence": [
+        {
+          "src": "WS004",
+          "dst": "WS026",
+          "type": "auth_remote",
+          "t": 45195.0,
+          "order": 1,
+          "pattern_edge": "a->b"
+        }
+      ],
+      "hits_redteam_host": false
+    },
+    {
+      "hour": 12,
+      "window_is_attack": 1,
+      "pattern": "remote_logon_novel",
+      "tactic": "lateral-movement",
+      "nodes": [
+        "WS006",
+        "WS027"
+      ],
+      "mapping": {
+        "a": "WS006",
+        "b": "WS027"
+      },
+      "roles": {
+        "WS006": "unknown",
+        "WS027": "unknown"
+      },
+      "contrastive_score": 0.95,
+      "attack_similarity": 1.0,
+      "benign_similarity": 0.0,
+      "best_benign": null,
+      "novelty": 0.6666666666666667,
+      "temporal_score": 1.0,
+      "exhaustive": true,
+      "attack_exhaustive": true,
+      "benign_exhaustive": true,
+      "incomplete_reasons": [],
+      "evidence": [
+        {
+          "src": "WS006",
+          "dst": "WS027",
+          "type": "auth_remote",
+          "t": 43679.0,
+          "order": 1,
+          "pattern_edge": "a->b"
+        }
+      ],
+      "hits_redteam_host": true
+    },
+    {
+      "hour": 12,
+      "window_is_attack": 1,
+      "pattern": "remote_logon_novel",
+      "tactic": "lateral-movement",
+      "nodes": [
+        "WS027",
+        "WS034"
+      ],
+      "mapping": {
+        "a": "WS027",
+        "b": "WS034"
+      },
+      "roles": {
+        "WS027": "unknown",
+        "WS034": "unknown"
+      },
+      "contrastive_score": 0.95,
+      "attack_similarity": 1.0,
+      "benign_similarity": 0.0,
+      "best_benign": null,
+      "novelty": 0.6666666666666667,
+      "temporal_score": 1.0,
+      "exhaustive": true,
+      "attack_exhaustive": true,
+      "benign_exhaustive": true,
+      "incomplete_reasons": [],
+      "evidence": [
+        {
+          "src": "WS027",
+          "dst": "WS034",
+          "type": "auth_remote",
+          "t": 44233.0,
+          "order": 1,
+          "pattern_edge": "a->b"
+        }
+      ],
+      "hits_redteam_host": true
+    },
+    {
+      "hour": 12,
+      "window_is_attack": 1,
+      "pattern": "remote_logon_novel",
+      "tactic": "lateral-movement",
+      "nodes": [
+        "HD01",
+        "WS003"
+      ],
+      "mapping": {
+        "a": "HD01",
+        "b": "WS003"
+      },
+      "roles": {
+        "HD01": "unknown",
+        "WS003": "unknown"
+      },
+      "contrastive_score": 0.925,
+      "attack_similarity": 1.0,
+      "benign_similarity": 0.0,
+      "best_benign": null,
+      "novelty": 0.5,
+      "temporal_score": 1.0,
+      "exhaustive": true,
+      "attack_exhaustive": true,
+      "benign_exhaustive": true,
+      "incomplete_reasons": [],
+      "evidence": [
+        {
+          "src": "HD01",
+          "dst": "WS003",
+          "type": "auth_remote",
+          "t": 45602.0,
+          "order": 1,
+          "pattern_edge": "a->b"
+        }
+      ],
+      "hits_redteam_host": false
+    },
+    {
+      "hour": 13,
+      "window_is_attack": 1,
+      "pattern": "remote_logon_novel",
+      "tactic": "lateral-movement",
+      "nodes": [
+        "JUMP01",
+        "SRV02"
+      ],
+      "mapping": {
+        "a": "JUMP01",
+        "b": "SRV02"
+      },
+      "roles": {
         "JUMP01": "unknown",
-        "SRV01": "unknown"
+        "SRV02": "unknown"
       },
       "contrastive_score": 0.975,
       "attack_similarity": 1.0,
@@ -1115,12 +2290,336 @@
       "best_benign": null,
       "novelty": 0.8333333333333334,
       "temporal_score": 1.0,
-      "exhaustive": false,
-      "attack_exhaustive": false,
+      "exhaustive": true,
+      "attack_exhaustive": true,
       "benign_exhaustive": true,
-      "incomplete_reasons": [
-        "embedding list capped after deduplication"
+      "incomplete_reasons": [],
+      "evidence": [
+        {
+          "src": "JUMP01",
+          "dst": "SRV02",
+          "type": "auth_remote",
+          "t": 48888.0,
+          "order": 1,
+          "pattern_edge": "a->b"
+        }
       ],
+      "hits_redteam_host": false
+    },
+    {
+      "hour": 13,
+      "window_is_attack": 1,
+      "pattern": "remote_logon_novel",
+      "tactic": "lateral-movement",
+      "nodes": [
+        "JUMP01",
+        "SRV04"
+      ],
+      "mapping": {
+        "a": "JUMP01",
+        "b": "SRV04"
+      },
+      "roles": {
+        "JUMP01": "unknown",
+        "SRV04": "unknown"
+      },
+      "contrastive_score": 0.975,
+      "attack_similarity": 1.0,
+      "benign_similarity": 0.0,
+      "best_benign": null,
+      "novelty": 0.8333333333333334,
+      "temporal_score": 1.0,
+      "exhaustive": true,
+      "attack_exhaustive": true,
+      "benign_exhaustive": true,
+      "incomplete_reasons": [],
+      "evidence": [
+        {
+          "src": "JUMP01",
+          "dst": "SRV04",
+          "type": "auth_remote",
+          "t": 48789.0,
+          "order": 1,
+          "pattern_edge": "a->b"
+        }
+      ],
+      "hits_redteam_host": false
+    },
+    {
+      "hour": 13,
+      "window_is_attack": 1,
+      "pattern": "lateral_movement",
+      "tactic": "lateral-movement",
+      "nodes": [
+        "WS000",
+        "WS014",
+        "WS026"
+      ],
+      "mapping": {
+        "a": "WS026",
+        "c": "WS000",
+        "b": "WS014"
+      },
+      "roles": {
+        "WS000": "unknown",
+        "WS014": "unknown",
+        "WS026": "unknown"
+      },
+      "contrastive_score": 0.95,
+      "attack_similarity": 1.0,
+      "benign_similarity": 0.0,
+      "best_benign": null,
+      "novelty": 0.6666666666666667,
+      "temporal_score": 1.0,
+      "exhaustive": true,
+      "attack_exhaustive": true,
+      "benign_exhaustive": true,
+      "incomplete_reasons": [],
+      "evidence": [
+        {
+          "src": "WS026",
+          "dst": "WS014",
+          "type": "auth_remote",
+          "t": 47391.0,
+          "order": 1,
+          "pattern_edge": "a->b"
+        },
+        {
+          "src": "WS014",
+          "dst": "WS000",
+          "type": "auth_remote",
+          "t": 47865.0,
+          "order": 2,
+          "pattern_edge": "b->c"
+        }
+      ],
+      "hits_redteam_host": true
+    },
+    {
+      "hour": 13,
+      "window_is_attack": 1,
+      "pattern": "remote_logon_novel",
+      "tactic": "lateral-movement",
+      "nodes": [
+        "WS000",
+        "WS014"
+      ],
+      "mapping": {
+        "a": "WS014",
+        "b": "WS000"
+      },
+      "roles": {
+        "WS000": "unknown",
+        "WS014": "unknown"
+      },
+      "contrastive_score": 0.95,
+      "attack_similarity": 1.0,
+      "benign_similarity": 0.0,
+      "best_benign": null,
+      "novelty": 0.6666666666666667,
+      "temporal_score": 1.0,
+      "exhaustive": true,
+      "attack_exhaustive": true,
+      "benign_exhaustive": true,
+      "incomplete_reasons": [],
+      "evidence": [
+        {
+          "src": "WS014",
+          "dst": "WS000",
+          "type": "auth_remote",
+          "t": 47865.0,
+          "order": 1,
+          "pattern_edge": "a->b"
+        }
+      ],
+      "hits_redteam_host": true
+    },
+    {
+      "hour": 13,
+      "window_is_attack": 1,
+      "pattern": "remote_logon_novel",
+      "tactic": "lateral-movement",
+      "nodes": [
+        "SRV02",
+        "WS020"
+      ],
+      "mapping": {
+        "a": "WS020",
+        "b": "SRV02"
+      },
+      "roles": {
+        "SRV02": "unknown",
+        "WS020": "unknown"
+      },
+      "contrastive_score": 0.95,
+      "attack_similarity": 1.0,
+      "benign_similarity": 0.0,
+      "best_benign": null,
+      "novelty": 0.6666666666666667,
+      "temporal_score": 1.0,
+      "exhaustive": true,
+      "attack_exhaustive": true,
+      "benign_exhaustive": true,
+      "incomplete_reasons": [],
+      "evidence": [
+        {
+          "src": "WS020",
+          "dst": "SRV02",
+          "type": "auth_remote",
+          "t": 46837.0,
+          "order": 1,
+          "pattern_edge": "a->b"
+        }
+      ],
+      "hits_redteam_host": false
+    },
+    {
+      "hour": 13,
+      "window_is_attack": 1,
+      "pattern": "remote_logon_novel",
+      "tactic": "lateral-movement",
+      "nodes": [
+        "WS020",
+        "WS025"
+      ],
+      "mapping": {
+        "a": "WS025",
+        "b": "WS020"
+      },
+      "roles": {
+        "WS020": "unknown",
+        "WS025": "unknown"
+      },
+      "contrastive_score": 0.95,
+      "attack_similarity": 1.0,
+      "benign_similarity": 0.0,
+      "best_benign": null,
+      "novelty": 0.6666666666666667,
+      "temporal_score": 1.0,
+      "exhaustive": true,
+      "attack_exhaustive": true,
+      "benign_exhaustive": true,
+      "incomplete_reasons": [],
+      "evidence": [
+        {
+          "src": "WS025",
+          "dst": "WS020",
+          "type": "auth_remote",
+          "t": 48371.0,
+          "order": 1,
+          "pattern_edge": "a->b"
+        }
+      ],
+      "hits_redteam_host": false
+    },
+    {
+      "hour": 13,
+      "window_is_attack": 1,
+      "pattern": "remote_logon_novel",
+      "tactic": "lateral-movement",
+      "nodes": [
+        "WS014",
+        "WS026"
+      ],
+      "mapping": {
+        "a": "WS026",
+        "b": "WS014"
+      },
+      "roles": {
+        "WS014": "unknown",
+        "WS026": "unknown"
+      },
+      "contrastive_score": 0.95,
+      "attack_similarity": 1.0,
+      "benign_similarity": 0.0,
+      "best_benign": null,
+      "novelty": 0.6666666666666667,
+      "temporal_score": 1.0,
+      "exhaustive": true,
+      "attack_exhaustive": true,
+      "benign_exhaustive": true,
+      "incomplete_reasons": [],
+      "evidence": [
+        {
+          "src": "WS026",
+          "dst": "WS014",
+          "type": "auth_remote",
+          "t": 47391.0,
+          "order": 1,
+          "pattern_edge": "a->b"
+        }
+      ],
+      "hits_redteam_host": true
+    },
+    {
+      "hour": 13,
+      "window_is_attack": 1,
+      "pattern": "remote_logon_novel",
+      "tactic": "lateral-movement",
+      "nodes": [
+        "HD01",
+        "WS015"
+      ],
+      "mapping": {
+        "a": "HD01",
+        "b": "WS015"
+      },
+      "roles": {
+        "HD01": "unknown",
+        "WS015": "unknown"
+      },
+      "contrastive_score": 0.925,
+      "attack_similarity": 1.0,
+      "benign_similarity": 0.0,
+      "best_benign": null,
+      "novelty": 0.5,
+      "temporal_score": 1.0,
+      "exhaustive": true,
+      "attack_exhaustive": true,
+      "benign_exhaustive": true,
+      "incomplete_reasons": [],
+      "evidence": [
+        {
+          "src": "HD01",
+          "dst": "WS015",
+          "type": "auth_remote",
+          "t": 47340.0,
+          "order": 1,
+          "pattern_edge": "a->b"
+        }
+      ],
+      "hits_redteam_host": false
+    },
+    {
+      "hour": 13,
+      "window_is_attack": 1,
+      "pattern": "lateral_movement",
+      "tactic": "lateral-movement",
+      "nodes": [
+        "ADM02",
+        "JUMP01",
+        "SRV02"
+      ],
+      "mapping": {
+        "a": "ADM02",
+        "c": "SRV02",
+        "b": "JUMP01"
+      },
+      "roles": {
+        "ADM02": "unknown",
+        "JUMP01": "unknown",
+        "SRV02": "unknown"
+      },
+      "contrastive_score": 0.78,
+      "attack_similarity": 1.0,
+      "benign_similarity": 0.2,
+      "best_benign": "benign access history",
+      "novelty": 0.8333333333333334,
+      "temporal_score": 1.0,
+      "exhaustive": true,
+      "attack_exhaustive": true,
+      "benign_exhaustive": true,
+      "incomplete_reasons": [],
       "evidence": [
         {
           "src": "ADM02",
@@ -1132,9 +2631,59 @@
         },
         {
           "src": "JUMP01",
-          "dst": "SRV01",
+          "dst": "SRV02",
           "type": "auth_remote",
-          "t": 48566.0,
+          "t": 48888.0,
+          "order": 2,
+          "pattern_edge": "b->c"
+        }
+      ],
+      "hits_redteam_host": false
+    },
+    {
+      "hour": 13,
+      "window_is_attack": 1,
+      "pattern": "lateral_movement",
+      "tactic": "lateral-movement",
+      "nodes": [
+        "ADM02",
+        "JUMP01",
+        "SRV04"
+      ],
+      "mapping": {
+        "a": "ADM02",
+        "c": "SRV04",
+        "b": "JUMP01"
+      },
+      "roles": {
+        "ADM02": "unknown",
+        "JUMP01": "unknown",
+        "SRV04": "unknown"
+      },
+      "contrastive_score": 0.78,
+      "attack_similarity": 1.0,
+      "benign_similarity": 0.2,
+      "best_benign": "benign access history",
+      "novelty": 0.8333333333333334,
+      "temporal_score": 1.0,
+      "exhaustive": true,
+      "attack_exhaustive": true,
+      "benign_exhaustive": true,
+      "incomplete_reasons": [],
+      "evidence": [
+        {
+          "src": "ADM02",
+          "dst": "JUMP01",
+          "type": "auth_remote",
+          "t": 48137.0,
+          "order": 1,
+          "pattern_edge": "a->b"
+        },
+        {
+          "src": "JUMP01",
+          "dst": "SRV04",
+          "type": "auth_remote",
+          "t": 48789.0,
           "order": 2,
           "pattern_edge": "b->c"
         }
@@ -1151,8 +2700,8 @@
         "SRV02"
       ],
       "mapping": {
-        "d": "DC01",
-        "a": "SRV02"
+        "a": "SRV02",
+        "d": "DC01"
       },
       "roles": {
         "DC01": "dc",
@@ -1181,22 +2730,108 @@
       "hits_redteam_host": false
     },
     {
+      "hour": 16,
+      "window_is_attack": 0,
+      "pattern": "remote_logon_novel",
+      "tactic": "lateral-movement",
+      "nodes": [
+        "HD01",
+        "WS029"
+      ],
+      "mapping": {
+        "a": "HD01",
+        "b": "WS029"
+      },
+      "roles": {
+        "HD01": "unknown",
+        "WS029": "unknown"
+      },
+      "contrastive_score": 0.925,
+      "attack_similarity": 1.0,
+      "benign_similarity": 0.0,
+      "best_benign": null,
+      "novelty": 0.5,
+      "temporal_score": 1.0,
+      "exhaustive": true,
+      "attack_exhaustive": true,
+      "benign_exhaustive": true,
+      "incomplete_reasons": [],
+      "evidence": [
+        {
+          "src": "HD01",
+          "dst": "WS029",
+          "type": "auth_remote",
+          "t": 60403.0,
+          "order": 1,
+          "pattern_edge": "a->b"
+        }
+      ],
+      "hits_redteam_host": false
+    },
+    {
       "hour": 19,
       "window_is_attack": 1,
       "pattern": "lateral_movement",
       "tactic": "lateral-movement",
       "nodes": [
-        "SRV01",
+        "WS008",
+        "WS013",
+        "WS031"
+      ],
+      "mapping": {
+        "a": "WS013",
+        "c": "WS031",
+        "b": "WS008"
+      },
+      "roles": {
+        "WS008": "unknown",
+        "WS013": "unknown",
+        "WS031": "unknown"
+      },
+      "contrastive_score": 0.95,
+      "attack_similarity": 1.0,
+      "benign_similarity": 0.0,
+      "best_benign": null,
+      "novelty": 0.6666666666666667,
+      "temporal_score": 1.0,
+      "exhaustive": true,
+      "attack_exhaustive": true,
+      "benign_exhaustive": true,
+      "incomplete_reasons": [],
+      "evidence": [
+        {
+          "src": "WS013",
+          "dst": "WS008",
+          "type": "auth_remote",
+          "t": 68845.0,
+          "order": 1,
+          "pattern_edge": "a->b"
+        },
+        {
+          "src": "WS008",
+          "dst": "WS031",
+          "type": "auth_remote",
+          "t": 69268.0,
+          "order": 2,
+          "pattern_edge": "b->c"
+        }
+      ],
+      "hits_redteam_host": true
+    },
+    {
+      "hour": 19,
+      "window_is_attack": 1,
+      "pattern": "remote_logon_novel",
+      "tactic": "lateral-movement",
+      "nodes": [
         "WS008",
         "WS031"
       ],
       "mapping": {
-        "b": "WS031",
         "a": "WS008",
-        "c": "SRV01"
+        "b": "WS031"
       },
       "roles": {
-        "SRV01": "unknown",
         "WS008": "unknown",
         "WS031": "unknown"
       },
@@ -1218,37 +2853,26 @@
           "t": 69268.0,
           "order": 1,
           "pattern_edge": "a->b"
-        },
-        {
-          "src": "WS031",
-          "dst": "SRV01",
-          "type": "auth_remote",
-          "t": 69439.0,
-          "order": 2,
-          "pattern_edge": "b->c"
         }
       ],
       "hits_redteam_host": true
     },
     {
-      "hour": 24,
+      "hour": 19,
       "window_is_attack": 1,
-      "pattern": "lateral_movement",
+      "pattern": "remote_logon_novel",
       "tactic": "lateral-movement",
       "nodes": [
-        "WS015",
-        "WS024",
-        "WS027"
+        "WS008",
+        "WS013"
       ],
       "mapping": {
-        "b": "WS027",
-        "a": "WS015",
-        "c": "WS024"
+        "a": "WS013",
+        "b": "WS008"
       },
       "roles": {
-        "WS015": "unknown",
-        "WS024": "unknown",
-        "WS027": "unknown"
+        "WS008": "unknown",
+        "WS013": "unknown"
       },
       "contrastive_score": 0.95,
       "attack_similarity": 1.0,
@@ -1262,43 +2886,71 @@
       "incomplete_reasons": [],
       "evidence": [
         {
-          "src": "WS015",
-          "dst": "WS027",
+          "src": "WS013",
+          "dst": "WS008",
           "type": "auth_remote",
-          "t": 87038.0,
+          "t": 68845.0,
           "order": 1,
           "pattern_edge": "a->b"
-        },
-        {
-          "src": "WS027",
-          "dst": "WS024",
-          "type": "auth_remote",
-          "t": 87275.0,
-          "order": 2,
-          "pattern_edge": "b->c"
         }
       ],
       "hits_redteam_host": true
     },
     {
-      "hour": 29,
-      "window_is_attack": 0,
-      "pattern": "lateral_movement",
+      "hour": 19,
+      "window_is_attack": 1,
+      "pattern": "remote_logon_novel",
       "tactic": "lateral-movement",
       "nodes": [
-        "ADM01",
-        "JUMP01",
-        "SRV02"
+        "HD01",
+        "WS001"
       ],
       "mapping": {
-        "b": "JUMP01",
-        "a": "ADM01",
-        "c": "SRV02"
+        "a": "HD01",
+        "b": "WS001"
       },
       "roles": {
-        "ADM01": "unknown",
+        "HD01": "unknown",
+        "WS001": "unknown"
+      },
+      "contrastive_score": 0.925,
+      "attack_similarity": 1.0,
+      "benign_similarity": 0.0,
+      "best_benign": null,
+      "novelty": 0.5,
+      "temporal_score": 1.0,
+      "exhaustive": true,
+      "attack_exhaustive": true,
+      "benign_exhaustive": true,
+      "incomplete_reasons": [],
+      "evidence": [
+        {
+          "src": "HD01",
+          "dst": "WS001",
+          "type": "auth_remote",
+          "t": 69318.0,
+          "order": 1,
+          "pattern_edge": "a->b"
+        }
+      ],
+      "hits_redteam_host": false
+    },
+    {
+      "hour": 29,
+      "window_is_attack": 0,
+      "pattern": "remote_logon_novel",
+      "tactic": "lateral-movement",
+      "nodes": [
+        "JUMP01",
+        "SRV03"
+      ],
+      "mapping": {
+        "a": "JUMP01",
+        "b": "SRV03"
+      },
+      "roles": {
         "JUMP01": "unknown",
-        "SRV02": "unknown"
+        "SRV03": "unknown"
       },
       "contrastive_score": 0.975,
       "attack_similarity": 1.0,
@@ -1312,20 +2964,51 @@
       "incomplete_reasons": [],
       "evidence": [
         {
-          "src": "ADM01",
-          "dst": "JUMP01",
+          "src": "JUMP01",
+          "dst": "SRV03",
           "type": "auth_remote",
-          "t": 105785.0,
+          "t": 106741.0,
           "order": 1,
           "pattern_edge": "a->b"
-        },
+        }
+      ],
+      "hits_redteam_host": false
+    },
+    {
+      "hour": 29,
+      "window_is_attack": 0,
+      "pattern": "remote_logon_novel",
+      "tactic": "lateral-movement",
+      "nodes": [
+        "HD01",
+        "WS038"
+      ],
+      "mapping": {
+        "a": "HD01",
+        "b": "WS038"
+      },
+      "roles": {
+        "HD01": "unknown",
+        "WS038": "unknown"
+      },
+      "contrastive_score": 0.925,
+      "attack_similarity": 1.0,
+      "benign_similarity": 0.0,
+      "best_benign": null,
+      "novelty": 0.5,
+      "temporal_score": 1.0,
+      "exhaustive": true,
+      "attack_exhaustive": true,
+      "benign_exhaustive": true,
+      "incomplete_reasons": [],
+      "evidence": [
         {
-          "src": "JUMP01",
-          "dst": "SRV02",
+          "src": "HD01",
+          "dst": "WS038",
           "type": "auth_remote",
-          "t": 106316.0,
-          "order": 2,
-          "pattern_edge": "b->c"
+          "t": 104921.0,
+          "order": 1,
+          "pattern_edge": "a->b"
         }
       ],
       "hits_redteam_host": false
@@ -1340,8 +3023,8 @@
         "SRV00"
       ],
       "mapping": {
-        "d": "DC01",
-        "a": "SRV00"
+        "a": "SRV00",
+        "d": "DC01"
       },
       "roles": {
         "DC01": "dc",
@@ -1369,5 +3052,341 @@
       ],
       "hits_redteam_host": false
     }
-  ]
+  ],
+  "heldout": {
+    "windows": 3,
+    "attack_windows": 0,
+    "episodes": 0,
+    "detectors": {
+      "RefineMatch (full)": {
+        "threshold": 0.65,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "fpr": 0.0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "tn": 3,
+        "auc": NaN,
+        "ap": NaN
+      },
+      "- no history contrast": {
+        "threshold": 0.65,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "fpr": 0.0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "tn": 3,
+        "auc": NaN,
+        "ap": NaN
+      },
+      "- no benign templates": {
+        "threshold": 0.65,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "fpr": 0.0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "tn": 3,
+        "auc": NaN,
+        "ap": NaN
+      },
+      "- no temporal order": {
+        "threshold": 0.65,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "fpr": 0.0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "tn": 3,
+        "auc": NaN,
+        "ap": NaN
+      },
+      "- no TCR novelty term": {
+        "threshold": 0.65,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "fpr": 0.0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "tn": 3,
+        "auc": NaN,
+        "ap": NaN
+      },
+      "- no individualization": {
+        "threshold": 0.65,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "fpr": 0.0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "tn": 3,
+        "auc": NaN,
+        "ap": NaN
+      },
+      "Threshold rules (Sigma-style)": {
+        "threshold": 1.0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "fpr": 0.0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "tn": 3,
+        "auc": NaN,
+        "ap": NaN
+      },
+      "Per-host z-score": {
+        "threshold": 0.3765263997418368,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "fpr": 0.0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "tn": 3,
+        "auc": NaN,
+        "ap": NaN
+      },
+      "WL-histogram anomaly (UNICORN-style)": {
+        "threshold": 1.1102230246251568e-16,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "fpr": 1.0,
+        "tp": 0,
+        "fp": 3,
+        "fn": 0,
+        "tn": 0,
+        "auc": NaN,
+        "ap": NaN
+      },
+      "TCR-histogram anomaly": {
+        "threshold": 1.1102230246251568e-16,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "fpr": 1.0,
+        "tp": 0,
+        "fp": 3,
+        "fn": 0,
+        "tn": 0,
+        "auc": NaN,
+        "ap": NaN
+      },
+      "Novel-edge rarity (heuristic)": {
+        "threshold": 0.65,
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "fpr": 0.0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "tn": 3,
+        "auc": NaN,
+        "ap": NaN
+      }
+    },
+    "host_ranking": {
+      "RefineMatch (full)": {
+        "auc": NaN,
+        "ap": NaN,
+        "positives": 0,
+        "negatives": 0,
+        "precision": NaN,
+        "recall": NaN,
+        "f1": 0.0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "alerts_per_hour": 0.0
+      },
+      "- no history contrast": {
+        "auc": NaN,
+        "ap": NaN,
+        "positives": 0,
+        "negatives": 0,
+        "precision": NaN,
+        "recall": NaN,
+        "f1": 0.0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "alerts_per_hour": 0.0
+      },
+      "- no benign templates": {
+        "auc": NaN,
+        "ap": NaN,
+        "positives": 0,
+        "negatives": 0,
+        "precision": NaN,
+        "recall": NaN,
+        "f1": 0.0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "alerts_per_hour": 0.0
+      },
+      "- no temporal order": {
+        "auc": NaN,
+        "ap": NaN,
+        "positives": 0,
+        "negatives": 0,
+        "precision": NaN,
+        "recall": NaN,
+        "f1": 0.0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "alerts_per_hour": 0.0
+      },
+      "- no TCR novelty term": {
+        "auc": NaN,
+        "ap": NaN,
+        "positives": 0,
+        "negatives": 0,
+        "precision": NaN,
+        "recall": NaN,
+        "f1": 0.0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "alerts_per_hour": 0.0
+      },
+      "- no individualization": {
+        "auc": NaN,
+        "ap": NaN,
+        "positives": 0,
+        "negatives": 0,
+        "precision": NaN,
+        "recall": NaN,
+        "f1": 0.0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "alerts_per_hour": 0.0
+      },
+      "Per-host z-score": {
+        "auc": NaN,
+        "ap": NaN,
+        "positives": 0,
+        "negatives": 0,
+        "precision": NaN,
+        "recall": NaN,
+        "f1": 0.0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "alerts_per_hour": 0.0
+      },
+      "Novel-edge rarity (heuristic)": {
+        "auc": NaN,
+        "ap": NaN,
+        "positives": 0,
+        "negatives": 0,
+        "precision": NaN,
+        "recall": NaN,
+        "f1": 0.0,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "alerts_per_hour": 0.0
+      }
+    },
+    "episode_level": {
+      "RefineMatch (full)": {
+        "episodes": 0,
+        "detected": 0,
+        "recall": NaN,
+        "median_latency_s": null,
+        "max_latency_s": null
+      },
+      "- no history contrast": {
+        "episodes": 0,
+        "detected": 0,
+        "recall": NaN,
+        "median_latency_s": null,
+        "max_latency_s": null
+      },
+      "- no benign templates": {
+        "episodes": 0,
+        "detected": 0,
+        "recall": NaN,
+        "median_latency_s": null,
+        "max_latency_s": null
+      },
+      "- no temporal order": {
+        "episodes": 0,
+        "detected": 0,
+        "recall": NaN,
+        "median_latency_s": null,
+        "max_latency_s": null
+      },
+      "- no TCR novelty term": {
+        "episodes": 0,
+        "detected": 0,
+        "recall": NaN,
+        "median_latency_s": null,
+        "max_latency_s": null
+      },
+      "- no individualization": {
+        "episodes": 0,
+        "detected": 0,
+        "recall": NaN,
+        "median_latency_s": null,
+        "max_latency_s": null
+      },
+      "Threshold rules (Sigma-style)": {
+        "episodes": 0,
+        "detected": 0,
+        "recall": NaN,
+        "median_latency_s": null,
+        "max_latency_s": null
+      },
+      "Per-host z-score": {
+        "episodes": 0,
+        "detected": 0,
+        "recall": NaN,
+        "median_latency_s": null,
+        "max_latency_s": null
+      },
+      "WL-histogram anomaly (UNICORN-style)": {
+        "episodes": 0,
+        "detected": 0,
+        "recall": NaN,
+        "median_latency_s": null,
+        "max_latency_s": null
+      },
+      "TCR-histogram anomaly": {
+        "episodes": 0,
+        "detected": 0,
+        "recall": NaN,
+        "median_latency_s": null,
+        "max_latency_s": null
+      },
+      "Novel-edge rarity (heuristic)": {
+        "episodes": 0,
+        "detected": 0,
+        "recall": NaN,
+        "median_latency_s": null,
+        "max_latency_s": null
+      }
+    },
+    "from_hour": 100
+  }
 }

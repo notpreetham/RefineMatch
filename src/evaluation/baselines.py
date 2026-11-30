@@ -75,15 +75,53 @@ class DegreeZScore:
         self.sd = {r: np.std(v, axis=0) + 0.25 for r, v in by_role.items()}
         return self
 
-    def score(self, events):
-        best = 0.0
+    def host_scores(self, events) -> Dict[str, float]:
+        out = {}
         for h, f in _host_features(events).items():
             r = self.roles.get(h, "workstation")
             if r not in self.mu:
                 continue
             z = float(np.max((f - self.mu[r]) / self.sd[r]))
-            best = max(best, z)
-        return 1 - math.exp(-max(0.0, best) / 6.0)
+            if z > 0:
+                out[h] = 1 - math.exp(-z / 6.0)
+        return out
+
+    def score(self, events):
+        return max(self.host_scores(events).values(), default=0.0)
+
+
+class NovelEdgeRarity:
+    """Heuristic baseline with the same signal as RefineMatch's history contrast, without patterns,
+    temporal order, TCR or certificates: every logon not seen before scores 1 - explanation, i.e. how
+    rarely its destination is used (src.scoring.history). A host scores its most suspicious logon.
+    Its alert threshold is RefineMatch's 0.65 (a training-hour calibration is impossible: history
+    explains every training logon by construction)."""
+    name = "Novel-edge rarity (heuristic)"
+    natural_threshold = 0.65
+
+    def fit(self, windows, roles):
+        from src.scoring.history import AccessHistory
+        self.history = AccessHistory()
+        for w in windows:
+            self.history.update(w)
+        return self
+
+    def host_scores(self, events) -> Dict[str, float]:
+        H, out = self.history, {}
+        for e in events:
+            if e.event_type not in H.types or e.source == e.destination or H.seen(e.source, e.destination):
+                continue
+            x = 1 - H.explanation(e.source, e.destination, e.event_type)
+            for v in (e.source, e.destination):
+                if x > out.get(v, 0.0):
+                    out[v] = x
+        return out
+
+    def score(self, events):
+        return max(self.host_scores(events).values(), default=0.0)
+
+    def observe(self, events):
+        self.history.update(events)
 
 
 class RuleBaseline:

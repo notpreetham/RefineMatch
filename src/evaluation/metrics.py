@@ -57,3 +57,29 @@ def summarize(y, s, thr) -> Dict[str, float]:
     d = at_threshold(y, s, thr)
     d.update(auc=roc_auc(y, s), ap=average_precision(y, s))
     return d
+
+
+def ranking_metrics(pos: Sequence[float], neg: Sequence[float], n_neg_zero: int = 0) -> Dict[str, float]:
+    """Tie-aware ROC-AUC and average precision for large, mostly-zero rankings.
+
+    ``pos``/``neg`` are the scores of positive/negative items; ``n_neg_zero`` further negatives all
+    score 0 (e.g. hosts active in a window that no detector mentioned). Items with equal scores are
+    ranked as one group (no order-dependent tie breaking): AUC counts ties as 1/2, and AP is the
+    step-wise sum over distinct thresholds, sum_k (R_k - R_{k-1}) * P_k."""
+    pos = np.asarray(pos, dtype=float)
+    neg = np.concatenate([np.asarray(neg, dtype=float), np.zeros(0)])
+    n_pos, n_neg = len(pos), len(neg) + int(n_neg_zero)
+    if n_pos == 0 or n_neg == 0:
+        return {"auc": float("nan"), "ap": float("nan"), "positives": n_pos, "negatives": n_neg}
+    scores = np.concatenate([pos, neg, [0.0]])
+    wpos = np.concatenate([np.ones(n_pos), np.zeros(len(neg)), [0.0]])
+    wneg = np.concatenate([np.zeros(n_pos), np.ones(len(neg)), [float(n_neg_zero)]])
+    uniq, inv = np.unique(-scores, return_inverse=True)          # descending score groups
+    tp_g = np.bincount(inv, weights=wpos, minlength=len(uniq))
+    fp_g = np.bincount(inv, weights=wneg, minlength=len(uniq))
+    tp, fp = np.cumsum(tp_g), np.cumsum(fp_g)
+    prec = np.where(tp + fp > 0, tp / np.maximum(tp + fp, 1e-12), 1.0)
+    ap = float(np.sum(tp_g / n_pos * prec))
+    fp_before = fp - fp_g                                         # negatives strictly above each group
+    auc = float(np.sum(tp_g * (n_neg - fp_before - 0.5 * fp_g)) / (n_pos * n_neg))
+    return {"auc": auc, "ap": ap, "positives": n_pos, "negatives": n_neg}

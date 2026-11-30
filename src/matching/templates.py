@@ -93,5 +93,32 @@ def benign_templates() -> List[Pattern]:
     ]
 
 
-def template_library() -> Dict[str, Pattern]:
-    return {p.name: p for p in attack_templates() + benign_templates()}
+def auth_log_templates() -> List[Pattern]:
+    """Templates for authentication logs with a substantial benign access history (e.g. LANL auth).
+
+    Opt-in via ``template_library(auth_log=True)``, which also turns on history contrast for
+    ``lateral_movement``. "A logon that history does not explain" is only meaningful when the history
+    is large enough to make routine logons familiar; the synthetic benchmark has a handful of remote
+    logons and reuses host pairs between benign history and attacks, so the default library keeps both
+    off (and the synthetic results are unchanged)."""
+    return [
+        Pattern(
+            name="remote_logon_novel", kind="attack", tactic="lateral-movement", techniques=["T1021"],
+            description="A remote logon that benign access history does not explain: a source->destination "
+                        "pair never seen before, into a host that few clients use.",
+            nodes={"a": NodeSpec(internal=True), "b": NodeSpec(internal=True)},
+            edges=[EdgeSpec("a", "b", {"auth_remote"}, order=1, weight=1.0, essential=True)],
+            max_span=3600, benign_counterparts=["helpdesk_support", "admin_jump"], history="required"),
+    ]
+
+
+def template_library(auth_log: bool = False) -> Dict[str, Pattern]:
+    """Default library, or with ``auth_log=True`` the authentication-log profile: the auth templates
+    are added and ``lateral_movement`` is contrasted against the access history as well."""
+    attacks = attack_templates()
+    if auth_log:
+        for p in attacks:
+            if p.name == "lateral_movement":
+                p.history = "contrast"
+        attacks += auth_log_templates()
+    return {p.name: p for p in attacks + benign_templates()}

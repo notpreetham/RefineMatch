@@ -21,7 +21,7 @@ from ui import C, badge, card, esc, html, kpi, kpi_row, row, section
 
 from src.matching.templates import template_library
 
-RUNS = [("lanl", "LANL (real data)"), ("lanl_sample", "LANL-format synthetic sample")]
+RUNS = [("lanl", "LANL (real data)"), ("lanl_quick_before_fix", "LANL before the fix (subsampled)"), ("lanl_demo", "LANL live demo (first 2 days)"), ("lanl_sample", "LANL-format synthetic sample")]
 REQUIRED = ("dataset", "split", "config", "detectors", "counts", "windows")
 
 
@@ -135,6 +135,31 @@ def _comparison(R):
             html('<div class="rm-eyebrow">Host level · (hour, computer) pairs · only methods that localise hosts</div>')
             st.dataframe(hl, hide_index=True, width="stretch",
                          column_config={k: st.column_config.NumberColumn(format="%.2f") for k in ["precision", "recall", "f1"]})
+    if R.get("host_ranking"):
+        hr = pd.DataFrame([{"Method": n.strip(" -"), "Host AUC": m["auc"], "Host AP": m["ap"],
+                            "Precision": m["precision"], "Recall": m["recall"], "Alerts / hour": m["alerts_per_hour"],
+                            "TP": m["tp"], "FP": m["fp"], "FN": m["fn"]} for n, m in R["host_ranking"].items()])
+        with st.container(border=True):
+            html('<div class="rm-eyebrow">Host ranking · every computer active in each test hour · threshold-free AUC/AP</div>')
+            st.dataframe(hr, hide_index=True, width="stretch", column_config={
+                **{k: st.column_config.NumberColumn(format="%.3f") for k in ["Host AUC", "Precision", "Recall"]},
+                "Host AP": st.column_config.NumberColumn(format="%.4f"),
+                "Alerts / hour": st.column_config.NumberColumn(format="%.1f")})
+    H = R.get("heldout")
+    if H and H.get("windows"):
+        rows_h = []
+        for n, m in H["detectors"].items():
+            hrk, ep = H["host_ranking"].get(n, {}), H["episode_level"].get(n, {})
+            rows_h.append({"Method": n.strip(" -"), "Window AUC": m["auc"], "Window FPR": m["fpr"],
+                           "Host AUC": hrk.get("auc"), "Host AP": hrk.get("ap"), "Host precision": hrk.get("precision"),
+                           "Host recall": hrk.get("recall"),
+                           "Episodes": f"{ep.get('detected', 0)}/{ep.get('episodes', 0)}"})
+        with st.container(border=True):
+            html(f'<div class="rm-eyebrow">Held-out · hours ≥ {H["from_hour"]} · {H["windows"]} hours, '
+                 f'{H["attack_windows"]} with red-team activity · not looked at while designing</div>')
+            st.dataframe(pd.DataFrame(rows_h), hide_index=True, width="stretch", column_config={
+                k: st.column_config.NumberColumn(format="%.3f")
+                for k in ["Window AUC", "Window FPR", "Host AUC", "Host AP", "Host precision", "Host recall"]})
     html('<div class="rm-note">Window, host and episode metrics use different units and are not comparable with '
          'each other. Baseline thresholds were calibrated on training hours only; the RefineMatch threshold was '
          f'fixed at {R["config"]["threshold"]} before testing.</div>')
@@ -145,7 +170,7 @@ def _explorer(R):
     if not dets:
         html('<div class="rm-note">The full system raised no alerts in the test hours.</div>')
         return
-    lib = template_library()
+    lib = template_library(auth_log=True)
     fmt = lambda i: (f"hour {dets[i]['hour']} · {dets[i]['pattern']} · {' · '.join(dets[i]['nodes'])} · "
                      f"{dets[i]['contrastive_score']:.2f}" + ("" if dets[i]["window_is_attack"] else "  (benign hour)"))
     i = st.selectbox("Detection", list(range(len(dets))), format_func=fmt)
