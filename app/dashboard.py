@@ -27,6 +27,7 @@ from src.pipeline import RefineMatch
 from src.robustness.certify import INF, certify
 from src.scoring.campaign import TACTIC_ORDER
 import realworld
+import upload
 
 st.set_page_config(page_title="RefineMatch", page_icon="◆", layout="wide")
 ui.inject_css()
@@ -111,7 +112,8 @@ def evidence_step(e) -> str:
             f'{extra}</div></div></div>')
 
 
-def show_report(rep, key):
+def show_report(rep, key, model=None):
+    model = model or rm
     score = rep.score
     alerting = score >= thr
     kpi_row([
@@ -126,15 +128,20 @@ def show_report(rep, key):
         html('<div class="rm-note">No attack template matched this window.</div>')
         return
     section("Detections", "ranked by contrastive score")
-    names = [d.pattern.name for d in rep.detections]
-    pick = st.selectbox("Inspect detection", names, format_func=pretty, key=f"pick-{key}")
-    cards = "".join(detection_card(d, d.pattern.name == pick) for d in rep.detections)
+    dets = rep.detections[:12]
+    if len(rep.detections) > len(dets):
+        html(f'<div class="rm-note" style="margin-bottom:10px">Showing the top {len(dets)} of '
+             f'{len(rep.detections)} detections.</div>')
+    many = len({d.pattern.name for d in dets}) < len(dets)
+    label = lambda i: pretty(dets[i].pattern.name) + (f" · {', '.join(dets[i].nodes[:3])}" if many else "")
+    pick = st.selectbox("Inspect detection", list(range(len(dets))), format_func=label, key=f"pick-{key}")
+    cards = "".join(detection_card(d, i == pick) for i, d in enumerate(dets))
     html(f'<div class="rm-grid" style="grid-template-columns:repeat(auto-fit,minmax(290px,1fr))">{cards}</div>')
 
-    det = next(d for d in rep.detections if d.pattern.name == pick)
+    det = dets[pick]
     m = PatternMatcher(rep.index)
-    rc = certify(det, m, rm.scorer, thr)
-    cert = build_certificate(det, m, rm.scorer, rc)
+    rc = certify(det, m, model.scorer, thr)
+    cert = build_certificate(det, m, model.scorer, rc)
     ok, problems = verify_certificate(cert, rep.index, det.pattern)
 
     section(f"Why “{pretty(det.pattern.name)}” fired", "detection certificate")
@@ -213,7 +220,8 @@ def timeline_chart(reports):
 
 
 # ----------------------------------------------------------------------------- pages
-tab1, tab3, tab2 = st.tabs(["Analysis (synthetic)", "Real-world evaluation", "Synthetic benchmark"])
+tab1, tab4, tab3, tab2 = st.tabs(["Analysis (synthetic)", "Analyse your data", "Real-world evaluation",
+                                  "Synthetic benchmark"])
 with tab1:
     if mode == "Single window":
         rng = np.random.default_rng(int(seed) + 7)
@@ -260,6 +268,9 @@ with tab1:
         w = st.select_slider("Inspect window", options=list(range(len(reports))), value=len(reports) - 1,
                              format_func=lambda i: f"W{i}")
         show_report(reports[w], f"camp-{w}")
+
+with tab4:
+    upload.render(show_report, timeline_chart, thr)
 
 with tab3:
     realworld.render(RESULTS)

@@ -3,7 +3,7 @@
 **Temporal-graph attack-pattern matching with benign-template contrast, verifiable detection
 certificates and bounded-threat-model robustness.**
 
-> **Status.** The core algorithm is tested (89 tests) and evaluated on a synthetic enterprise benchmark
+> **Status.** The core algorithm is tested (101 tests) and evaluated on a synthetic enterprise benchmark
 > and on the real LANL red-team dataset (full 30-day red-team period, unsubsampled). **On LANL the result
 > is negative:** RefineMatch ranks red-team hosts above chance (held-out host AUC 0.59) but below a simple
 > novel-edge rarity heuristic (0.83), and like most baselines it raises an alert in every hour. See
@@ -198,7 +198,7 @@ Requires Python ≥ 3.10.
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-python -m pytest -q                                    # 89 tests
+python -m pytest -q                                    # 101 tests
 python -m src.evaluation.experiments --out results     # synthetic suite E1–E9, ~45 s
 ```
 
@@ -223,9 +223,18 @@ python -m src.evaluation.lanl --data data/sample_lanl --out results/lanl_sample 
 streamlit run app/dashboard.py
 ```
 
-The dashboard has three tabs:
+The dashboard has four tabs:
 * **Analysis (synthetic)**: live detection on generated windows. It shows the certificate, robustness
   bound with its threat model, and search completeness.
+* **Analyse your data**: upload any log file (CSV/TSV/semicolon/pipe with or without a header, Zeek,
+  JSON, JSON Lines, raw LANL `auth.txt`, optionally `.gz`). The format, columns, time format and event
+  types are detected and converted automatically (`src/ingestion/autoformat.py`); the conversion is shown,
+  can be corrected and downloaded. The first windows are learned as normal behaviour (no labels), every
+  later window is analysed, and each alert opens the same certificate and robustness views. An optional
+  asset inventory (host, role) enables role-based benign contrast. A label column, if present, is used
+  only to compare alerts with labels afterwards. Try it with **Use the example file**
+  (`examples/sample_enterprise_logs.csv`, synthetic). The same flow runs from the terminal:
+  `python -m src.evaluation.custom --file my_logs.csv`.
 * **Real-world evaluation**: reads `results/lanl/results.json`, or the labelled sample. It has an
   overview, method comparison, detection explorer (pattern vs observed graph, missing steps marked) and
   dataset/split details.
