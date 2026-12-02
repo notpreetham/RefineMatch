@@ -114,7 +114,7 @@ class _FakeResp:
 
 
 class _FakeClient:
-    """Stands in for anthropic.Anthropic(): first draft is broken, second is valid."""
+    """Stands in for an LLM client: first draft is broken, second is valid."""
 
     def __init__(self, drafts):
         self.drafts, self.calls = list(drafts), []

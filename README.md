@@ -52,7 +52,7 @@ behaviours those patterns describe. It also asks what each component contributes
 | `src/explanation` | detection certificates and an independent verifier |
 | `src/robustness` | robustness certificates, adversarial perturbations |
 | `src/sharing` | anonymised, signed template export/import |
-| `src/templates_llm` | optional Claude-drafted templates behind validation gates |
+| `src/templates_llm` | optional LLM-drafted templates behind validation gates |
 | `src/evaluation` | baselines, metrics, synthetic suite (E1–E9), LANL evaluation |
 | `app/` | Streamlit dashboard |
 | `docs/` | research report, publication roadmap |

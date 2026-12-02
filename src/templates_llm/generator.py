@@ -1,7 +1,7 @@
 """LLM-assisted template authoring: ATT&CK technique / CTI text -> validated RefineMatch pattern.
 
 Hand-writing templates is the bottleneck of query-graph systems (POIROT needed analysts to draw
-them). Here Claude drafts a template under a strict JSON schema whose enums are RefineMatch's role
+them). Here a large language model drafts a template under a strict JSON schema whose enums are RefineMatch's role
 and event vocabulary, and every draft must pass three automatic gates before it is accepted:
 
 1. **Well-formedness** -- ``Pattern.validate()`` (known roles / types, connected, no self-loops).
@@ -13,12 +13,14 @@ and event vocabulary, and every draft must pass three automatic gates before it 
 Failures are sent back to the model as feedback (up to ``max_rounds``). The LLM is never in the
 detection loop: it only proposes, and the combinatorial matcher decides.
 
-Requires ``pip install anthropic`` and credentials (ANTHROPIC_API_KEY or ``ant auth login``).
+Pass an LLM ``client`` with a ``beta.messages.create`` method and set the model name with ``model``
+or the ``REFINEMATCH_LLM_MODEL`` environment variable.
 """
 
 from __future__ import annotations
 
 import json
+import os
 from dataclasses import dataclass, field
 from typing import Callable, Dict, List, Optional
 
@@ -28,7 +30,7 @@ from src.graph.builder import GraphIndex, build_temporal_graph
 from src.matching.matcher import PatternMatcher
 from src.matching.pattern import EdgeSpec, NodeSpec, Pattern
 
-MODEL = "claude-opus-5-5"
+MODEL = os.environ.get("REFINEMATCH_LLM_MODEL", "")
 
 SCHEMA = {
     "type": "object",
@@ -178,10 +180,9 @@ def validate_template(p: Pattern, roles: Dict[str, str], benign_windows: List[Li
 def generate_template(description: str, roles: Dict[str, str], benign_windows: List[List[EventRecord]],
                       benign_names: Optional[List[str]] = None, max_rounds: int = 3,
                       client=None, model: str = MODEL) -> GenerationResult:
-    """Draft -> validate -> feedback loop. ``client`` defaults to ``anthropic.Anthropic()``."""
+    """Draft -> validate -> feedback loop with an LLM ``client`` (see the module docstring)."""
     if client is None:
-        import anthropic
-        client = anthropic.Anthropic()
+        raise ValueError("pass an LLM client (an object with beta.messages.create)")
     user = (f"Technique / behaviour to model:\n{description}\n\n"
             f"Existing benign templates you may list as look-alikes: {', '.join(benign_names or [])}")
     messages = [{"role": "user", "content": user}]
